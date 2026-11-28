@@ -714,7 +714,7 @@ jobs:
 
       # uv.lock records each minimum, so lock again for the new ones.
       - name: Update lockfile
-        run: uv lock
+        run: just lock
 
       - name: Commit if needed
         id: commit

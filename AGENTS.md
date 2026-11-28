@@ -88,7 +88,7 @@ Dependabot's uv can write `uv.lock` in a newer format than the pinned uv, churni
 On Dependabot's uv PRs, `build.yml`'s `dependabot-fix` job runs `just dependabot-relock origin/<base>` (`repoutils dependabot-relock`).
 It restores the merge base's `uv.lock` and re-locks it with the pinned uv, upgrading only the packages Dependabot bumped, to exactly the versions it chose.
 If that fails or locks other versions, the job fails and Dependabot's `uv.lock` stays.
-Dependabot also leaves `pyproject.toml`'s minimums as they were, which fails `requirements-check`, so the job then runs `just requirements-fix` and `uv lock` to raise them.
+Dependabot also leaves `pyproject.toml`'s minimums as they were, which fails `requirements-check`, so the job then runs `just requirements-fix` and `just lock` to raise them.
 `dependabot-fix` runs the branch's code with a read-only token and uploads its commit as a Git bundle.
 Then `dependabot-push` (which runs nothing from the branch) uses repoutils' `push-bundle` action to check that the bundle is one commit on the PR head changing only `pyproject.toml` and `uv.lock`.
 It pushes that commit with the `DEPENDABOT_FIX_TOKEN` Dependabot secret (a fine-grained token with only contents write on this repository) so the push triggers CI.
