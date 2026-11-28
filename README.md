@@ -237,6 +237,73 @@ Warnings that some files weren't analyzed (meaning the issues may be incomplete)
 Then `--diff-base` puts the issues on the pull request's changed lines first, and `--changed-only` drops the rest.
 Run exolot from the repository's checkout, as annotation paths are relative to its root.
 
+## Pull request comments
+
+exolot's `analyze` action runs exolot the way exolot's own CI does: it writes a `--format github-comment` report, annotations and the job summary, and uploads the report as an artifact.
+It runs exolot from the action's own commit with the runner's `python3` (3.12 or later) and installs nothing.
+It caches the language server too.
+It needs only `contents: read` and posts nothing, so the job that runs the PR's code has no token that can write.
+A second job posts the report, here with [repoutils](https://github.com/sjktools/repoutils)' `post-comment` action.
+It checks out the PR's base commit, so a PR's changes to the files it reads don't run beside its token.
+The workflow file itself still comes from the PR, as in any `pull_request` run, which is why it posts only on PRs from the repository itself, whose authors can already push to it.
+
+```yaml
+jobs:
+  exolot:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      # The PR's head, with full history for --diff-base.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: skissane/exolot/.github/actions/analyze@v0.7.0
+
+  post-exolot:
+    needs: exolot
+    # A fork's or Dependabot's PR gets a read-only token, which can't comment.
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    # One run per PR at a time, in order, so an older report doesn't hide a newer one.
+    concurrency:
+      group: post-exolot-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    steps:
+      # For [tool.repoutils]' comment-prefix, from the base commit.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.base.sha }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: exolot
+      - uses: sjktools/repoutils/.github/actions/post-comment@v0.5.4
+        with:
+          pr: ${{ github.event.pull_request.number }}
+          body: exolot.md
+          name: exolot
+          hide-previous: "true"
+```
+
+The action's inputs are:
+
+- `args`: more exolot arguments, such as paths or `--exclude`, split on whitespace.
+- `diff-base`: the ref whose merge base marks the changed lines, by default `origin/<base branch>` on pull requests and none otherwise.
+- `report` and `artifact`: the report's path (`exolot.md`) and the name it's uploaded as (`exolot`), on pull requests only.
+  An empty `artifact` uploads nothing.
+- `cache`: `false` not to cache the language server.
+
+Its version is its ref, so name the version your `uv.lock` locks (0.7.0 is the first release with the action).
+repoutils' `check-pins` fails when the action's commit in `actions.lock` isn't the one that version was built from.
+Its `downstream bump` moves both together.
+`repoutils post-comment --commit <head SHA>` also skips posting once the PR's head has moved on, which the `post-comment` action can't do yet.
+
 ## GitHub code scanning
 
 To show exolot's issues in a repository's Security tab and as pull request annotations, upload its SARIF output with GitHub's `upload-sarif` action:
