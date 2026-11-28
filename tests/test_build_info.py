@@ -43,11 +43,13 @@ def test_read_unknown_or_invalid(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     assert build_info.read() == build_info.UNKNOWN
 
 
-def test_read_tag_and_distance(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    content = {"commit": "a" * 40, "dirty": False, "tag": "v1.0", "distance": 3}
+# 0 is a build at the tag, which the hook writes for a release.
+@pytest.mark.parametrize("distance", [3, 0])
+def test_read_tag_and_distance(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, distance: int) -> None:
+    content = {"commit": "a" * 40, "dirty": False, "tag": "v1.0", "distance": distance}
     (tmp_path / build_info.FILE).write_text(json.dumps(content))
     _use_package_dir(monkeypatch, tmp_path)
-    assert build_info.read() == build_info.BuildInfo("a" * 40, False, "v1.0", 3)
+    assert build_info.read() == build_info.BuildInfo("a" * 40, False, "v1.0", distance)
 
 
 @pytest.mark.parametrize(
