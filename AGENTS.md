@@ -82,13 +82,15 @@ That action downloads the `linux-amd64` release binary of the version its `insta
 `gh extension install --pin` isn't used there because it takes only a release tag for a precompiled extension.
 When a repoutils release changes that version, change the `--pin` version in the install command above to match.
 Dependabot bumps the actions weekly with a 7-day cooldown and regenerates the lockfile entries in the same PR.
+It can leave a stale entry behind, failing `actions-lock-check`, and nothing fixes its github-actions PRs automatically, so comment `/autofix` (see below) on such a PR to relock it.
 It bumps the dev dependencies in `uv.lock` weekly too, using its own uv.
 Dependabot's uv can write `uv.lock` in a newer format than the pinned uv, churning lines unrelated to the bump.
 On Dependabot's uv PRs, `build.yml`'s `dependabot-fix` job runs `just dependabot-relock origin/<base>` (`repoutils dependabot-relock`).
 It restores the merge base's `uv.lock` and re-locks it with the pinned uv, upgrading only the packages Dependabot bumped, to exactly the versions it chose.
 If that fails or locks other versions, the job fails and Dependabot's `uv.lock` stays.
+Dependabot also leaves `pyproject.toml`'s minimums as they were, which fails `requirements-check`, so the job then runs `just requirements-fix` and `just lock` to raise them.
 `dependabot-fix` runs the branch's code with a read-only token and uploads its commit as a Git bundle.
-Then `dependabot-push` (which runs nothing from the branch) uses repoutils' `push-bundle` action to check that the bundle is one commit on the PR head changing only `uv.lock`.
+Then `dependabot-push` (which runs nothing from the branch) uses repoutils' `push-bundle` action to check that the bundle is one commit on the PR head changing only `pyproject.toml` and `uv.lock`.
 It pushes that commit with the `DEPENDABOT_FIX_TOKEN` Dependabot secret (a fine-grained token with only contents write on this repository) so the push triggers CI.
 When you add a step to CI, add it as a recipe and include it in `check`, `fix` or `ci` as fits so `just ci` keeps matching CI.
 GitHub's API doesn't serve step summaries, so every job that writes one also uploads it as an artifact that `gh run download <run> --pattern 'step-summaries-*'` can fetch.

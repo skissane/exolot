@@ -659,8 +659,10 @@ jobs:
 
   # Dependabot runs its own uv, which can write uv.lock in a newer format than
   # the uv we pin (a higher revision, simplified markers), churning lines
-  # unrelated to the bump; this redoes its version changes with our uv. Only on
-  # its uv PRs, as its github-actions PRs don't touch uv.lock.
+  # unrelated to the bump; this redoes its version changes with our uv. It also
+  # raises pyproject.toml's minimums to the bumped versions, which Dependabot
+  # leaves as they were, failing requirements-check. Only on its uv PRs, as its
+  # github-actions PRs don't touch uv.lock or pyproject.toml.
   # It runs on a Dependabot branch, whose bumped dependency we don't trust:
   # checkout doesn't persist credentials, and the recipe installs only
   # repoutils (`uv run --only-group repoutils`), but `uv lock` may still build a
@@ -707,17 +709,24 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: just dependabot-relock "origin/$BASE_REF"
 
+      - name: Update dependency minimum versions
+        run: just requirements-fix
+
+      # uv.lock records each minimum, so lock again for the new ones.
+      - name: Update lockfile
+        run: just lock
+
       - name: Commit if needed
         id: commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           start="$(git rev-parse HEAD)"
-          git add uv.lock
+          git add pyproject.toml uv.lock
           if git diff --staged --quiet; then
             echo "No changes to commit"
           else
-            git commit -m "Re-lock uv.lock with the pinned uv"
+            git commit -m "Re-lock with the pinned uv and sync dependency minimum versions"
             git bundle create "$RUNNER_TEMP/dependabot-fix.bundle" "$start..HEAD"
             echo "head=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           fi
@@ -732,7 +741,7 @@ jobs:
 
   # A fresh runner that runs no code from the Dependabot branch: it checks out
   # the PR head, fetches the bundled commit onto it, checks it changes only
-  # uv.lock, and pushes it. DEPENDABOT_FIX_TOKEN is a Dependabot secret (only
+  # pyproject.toml and uv.lock, and pushes it. DEPENDABOT_FIX_TOKEN is a Dependabot secret (only
   # Dependabot's runs can read it) with contents write only, without the
   # workflows permission, so a bundle can't change the workflows either.
   dependabot-push:
@@ -756,7 +765,8 @@ jobs:
       # at the PR head this run started from; if Dependabot has updated it, the
       # run Dependabot's push triggers redoes the fix. dependabot-fix ran the
       # bumped dependency's build code, so push-bundle takes only what it is
-      # meant to change: one commit on the PR head, touching nothing but uv.lock.
+      # meant to change: one commit on the PR head, touching nothing but
+      # pyproject.toml and uv.lock.
       - name: Push the fix
         uses: sjktools/repoutils/.github/actions/push-bundle@v0.5.4
         with:
@@ -766,7 +776,9 @@ jobs:
           start: ${{ github.event.pull_request.head.sha }}
           expected-head: ${{ needs.dependabot-fix.outputs.head }}
           single-commit: "true"
-          allow-paths: uv.lock
+          allow-paths: |
+            pyproject.toml
+            uv.lock
 
   # Tagging and releasing need a write-capable token, so they run in their own
   # job, only for pushes to master, and never alongside pull request code.

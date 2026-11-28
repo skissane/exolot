@@ -22,6 +22,10 @@ default:
 lock-check:
     uv lock --check
 
+# Update uv.lock to match pyproject.toml
+lock:
+    uv lock
+
 # Sync dependencies (including dev group)
 sync:
     uv sync --group dev
