@@ -242,8 +242,10 @@ Run exolot from the repository's checkout, as annotation paths are relative to i
 exolot's `analyze` action runs exolot the way exolot's own CI does: it writes a `--format github-comment` report, annotations and the job summary, and uploads the report as an artifact.
 It runs exolot from the action's own commit with the runner's `python3` (3.12 or later) and installs nothing.
 It caches the language server too.
-It needs only `contents: read` and posts nothing, so the PR's code never runs beside a token that can write.
-A second job, which checks out the PR's base commit, posts the report, here with [repoutils](https://github.com/sjktools/repoutils)' `post-comment` action:
+It needs only `contents: read` and posts nothing, so the job that runs the PR's code has no token that can write.
+A second job posts the report, here with [repoutils](https://github.com/sjktools/repoutils)' `post-comment` action.
+It checks out the PR's base commit, so a PR's changes to the files it reads don't run beside its token.
+The workflow file itself still comes from the PR, as in any `pull_request` run, which is why it posts only on PRs from the repository itself, whose authors can already push to it.
 
 ```yaml
 jobs:
@@ -268,6 +270,10 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
+    # One run per PR at a time, in order, so an older report doesn't hide a newer one.
+    concurrency:
+      group: post-exolot-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
     steps:
       # For [tool.repoutils]' comment-prefix, from the base commit.
       - uses: actions/checkout@v7
@@ -293,9 +299,10 @@ The action's inputs are:
   An empty `artifact` uploads nothing.
 - `cache`: `false` not to cache the language server.
 
-Its version is its ref, so name the version your `uv.lock` locks.
+Its version is its ref, so name the version your `uv.lock` locks (0.7.0 is the first release with the action).
 repoutils' `check-pins` fails when the action's commit in `actions.lock` isn't the one that version was built from.
 Its `downstream bump` moves both together.
+`repoutils post-comment --commit <head SHA>` also skips posting once the PR's head has moved on, which the `post-comment` action can't do yet.
 
 ## GitHub code scanning
 
