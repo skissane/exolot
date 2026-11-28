@@ -4,7 +4,10 @@
 version: 2
 updates:
   - package-ecosystem: github-actions
-    directory: /
+    # The analyze action that downstream projects use has actions of its own.
+    directories:
+      - /
+      - /.github/actions/*
     schedule:
       interval: weekly
     cooldown:

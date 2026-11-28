@@ -1,0 +1,105 @@
+name: Analyze with exolot
+description: >-
+  Runs exolot on the checked-out repository, writing a github-comment report,
+  workflow annotations and the job summary, and uploads the report for another
+  job to post to the pull request.
+
+# Runs exolot from this action's own commit with the runner's python3 (3.12 or
+# later), installing nothing, as exolot has no runtime dependencies. The
+# version that runs is this action's ref, which repoutils' check-pins keeps at
+# the commit that uv.lock's exolot was built from. The job needs only contents
+# read. Check out the PR's head with fetch-depth 0 first, so --diff-base can
+# find the lines the PR changes. It posts nothing: post the uploaded report
+# from another job that has pull-requests write and runs the base commit's
+# code, such as with repoutils post-comment (see exolot's README).
+inputs:
+  args:
+    description: More exolot arguments, such as paths or --exclude, split on whitespace.
+    required: false
+    default: ""
+  diff-base:
+    description: The ref whose merge base marks the changed lines, or empty for none.
+    required: false
+    default: ${{ github.base_ref && format('origin/{0}', github.base_ref) || '' }}
+  report:
+    description: Where to write the Markdown report.
+    required: false
+    default: exolot.md
+  artifact:
+    description: The name to upload the report as on pull_request events, or empty to upload nothing.
+    required: false
+    default: exolot
+  cache:
+    description: Set to false not to cache the language server.
+    required: false
+    default: "true"
+outputs:
+  report:
+    description: The report's path.
+    value: ${{ inputs.report }}
+
+runs:
+  using: composite
+  steps:
+    # Also sets EXOLOT_CACHE_DIR for the rest of the job.
+    - name: Get the pinned server version
+      id: server
+      shell: bash
+      env:
+        PYTHONPATH: ${{ github.action_path }}/../../../src
+        PYTHONSAFEPATH: "1"
+        CACHE: ${{ inputs.cache }}
+      run: |
+        case "$CACHE" in
+          true | false) ;;
+          *) echo "::error::cache must be true or false, not $CACHE."; exit 1 ;;
+        esac
+        if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 12))'; then
+          echo "::error::exolot needs python3 3.12 or later on the runner, not $(python3 --version 2>&1)."
+          exit 1
+        fi
+        echo "EXOLOT_CACHE_DIR=$RUNNER_TEMP/exolot-cache" >> "$GITHUB_ENV"
+        echo "version=$(python3 -c 'from exolot.server import DEFAULT_SERVER_VERSION as v; print(v)')" >> "$GITHUB_OUTPUT"
+
+    # The unpacked server is about 300 MB, and is only ever replaced by
+    # changing the pinned version, so cache it rather than download the VSIX
+    # on every run. exolot's integration job uses the same path and key.
+    - name: Cache the language server
+      if: inputs.cache == 'true'
+      uses: actions/cache@v6.1.0
+      with:
+        path: ${{ runner.temp }}/exolot-cache/servers
+        key: exolot-server-${{ runner.os }}-${{ runner.arch }}-${{ steps.server.outputs.version }}
+
+    # --exit-zero, so findings never fail the job (only a failed analysis
+    # does). The report links to the checked-out commit and this run, and
+    # starts with the preamble in the repository's [tool.exolot] or
+    # .exolot.toml. --annotations also prints the findings on stderr, which
+    # the runner shows as annotations on the PR's diff (changed lines first,
+    # as GitHub shows only 10 per type). The trap keeps the job summary for
+    # the job's step-summaries artifact (see exolot's AGENTS.md).
+    - name: Analyze
+      shell: bash
+      env:
+        PYTHONPATH: ${{ github.action_path }}/../../../src
+        PYTHONSAFEPATH: "1"
+        ARGS: ${{ inputs.args }}
+        DIFF_BASE: ${{ inputs.diff-base }}
+        REPORT: ${{ inputs.report }}
+      run: |
+        trap 'mkdir -p "$RUNNER_TEMP/step-summaries" && cp "$GITHUB_STEP_SUMMARY" "$RUNNER_TEMP/step-summaries/exolot.md"' EXIT
+        args=(--exit-zero --format github-comment --annotations)
+        if [ -n "$DIFF_BASE" ]; then
+          args+=(--diff-base "$DIFF_BASE")
+        fi
+        read -ra extra <<< "$ARGS"
+        python3 -m exolot "${args[@]}" "${extra[@]}" > "$REPORT"
+        cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Upload the report
+      if: github.event_name == 'pull_request' && inputs.artifact != ''
+      uses: actions/upload-artifact@v7.0.2
+      with:
+        name: ${{ inputs.artifact }}
+        path: ${{ inputs.report }}
+        retention-days: 14
