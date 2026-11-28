@@ -435,10 +435,11 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       # The action that downstream projects use (see README.md), from this
-      # checkout, so each PR runs its own exolot and tests the action too.
+      # workflow's own commit ($/, which actions.lock can lock, unlike ./),
+      # so each PR runs its own exolot and tests the action too.
       # It uploads the report for post-self-analysis to post to the PR.
       - name: Analyze exolot with itself
-        uses: ./.github/actions/analyze
+        uses: $/.github/actions/analyze
         with:
           report: self-analysis.md
           artifact: self-analysis

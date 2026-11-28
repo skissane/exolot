@@ -205,7 +205,7 @@ When you change a setting on GitHub, change `pyproject.toml` to match, and the o
 
 ## exolot's findings on itself
 
-CI's `self-analysis` job runs exolot on its own code with the `analyze` action from its own checkout, which also tests the action downstream projects use.
+CI's `self-analysis` job runs exolot on its own code with the `analyze` action from the workflow's own commit (`uses: $/.github/actions/analyze`), which also tests the action downstream projects use.
 The action runs exolot from source with the runner's `python3` (`--exit-zero --diff-base origin/<base branch>` on PRs), so keep exolot free of runtime dependencies.
 You can run it yourself with `just self-analyze --exit-zero`, adding `--changed-only` to see just the findings on lines you changed (it downloads the language server like `just integration`).
 It shows the findings as annotations on the PR's diff (`--annotations`) and lists them in its job summary.
