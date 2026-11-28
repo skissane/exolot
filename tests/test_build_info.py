@@ -43,6 +43,26 @@ def test_read_unknown_or_invalid(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     assert build_info.read() == build_info.UNKNOWN
 
 
+def test_read_tag_and_distance(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    content = {"commit": "a" * 40, "dirty": False, "tag": "v1.0", "distance": 3}
+    (tmp_path / build_info.FILE).write_text(json.dumps(content))
+    _use_package_dir(monkeypatch, tmp_path)
+    assert build_info.read() == build_info.BuildInfo("a" * 40, False, "v1.0", 3)
+
+
+@pytest.mark.parametrize(
+    ("tag", "distance"),
+    [(None, None), ("v1.0", None), (None, 3), ("", 3), ("v1.0", -1), ("v1.0", True), ("v1.0", "3"), (1, 3)],
+)
+def test_read_unknown_or_invalid_tag(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, tag: object, distance: object
+) -> None:
+    content = {"commit": "a" * 40, "dirty": False, "tag": tag, "distance": distance}
+    (tmp_path / build_info.FILE).write_text(json.dumps(content))
+    _use_package_dir(monkeypatch, tmp_path)
+    assert build_info.read() == build_info.BuildInfo("a" * 40, False)
+
+
 def test_describe() -> None:
     commit = "0123456789abcdef" + "0" * 24
     assert build_info.describe("1.2.3", build_info.UNKNOWN) == "exolot 1.2.3"
@@ -51,6 +71,22 @@ def test_describe() -> None:
     assert (
         build_info.describe("1.2.3", build_info.BuildInfo(commit, True))
         == "exolot 1.2.3 (0123456789ab with uncommitted changes)"
+    )
+
+
+def test_describe_after_tag() -> None:
+    commit = "0123456789abcdef" + "0" * 24
+    # At the tag, the line is a release's, with no distance.
+    assert (
+        build_info.describe("1.2.3", build_info.BuildInfo(commit, False, "v1.2.3", 0)) == "exolot 1.2.3 (0123456789ab)"
+    )
+    assert (
+        build_info.describe("1.2.3", build_info.BuildInfo(commit, False, "v1.2.3", 1))
+        == "exolot 1.2.3 (0123456789ab, 1 commit after v1.2.3)"
+    )
+    assert (
+        build_info.describe("1.2.3", build_info.BuildInfo(commit, True, "v1.2.3", 10))
+        == "exolot 1.2.3 (0123456789ab with uncommitted changes, 10 commits after v1.2.3)"
     )
 
 
