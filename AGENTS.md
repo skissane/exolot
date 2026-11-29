@@ -109,7 +109,7 @@ Recipes that only check run `uv run repoutils <command>`.
 Recipes that CI runs with a write-capable token or `id-token: write` (posting PR comments and commit statuses, `check-attestations`) use the justfile's `repoutils` variable (`uv run --project <the justfile's directory> --only-group repoutils repoutils`).
 That command installs only repoutils (hash-checked against `uv.lock`) and doesn't build or install exolot.
 repoutils also has composite actions that the workflows use as `uses: sjktools/repoutils/.github/actions/<action>@v<version>`.
-Each runs one repoutils command from the action's own commit with the runner's `python3` and installs nothing:
+Each runs one repoutils command from the action's own commit with the runner's `python3` and installs nothing, except where noted:
 
 - `autofix-start`, `autofix-relock`, `autofix-check`, `autofix-resolve` and `push-bundle` for `/autofix` (see below), and `push-bundle` for `dependabot-push`.
 - `post-comment` for `fix-push.yml`'s report and the Claude workflows' self-test reports.
