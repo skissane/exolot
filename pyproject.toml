@@ -143,6 +143,12 @@ environments.release = ["GH_ACTIONS_TOKEN", "RELEASE_DEPLOY_KEY"]
 # fix-push.yml pushes /autofix's commits to a PR's branch with this.
 environments.autofix = ["AUTOFIX_TOKEN"]
 
+# The Actions variables the workflows use, names only. SECRETS_EXPORT_KEY is
+# the key export-secrets.yml encrypts to (and build.yml's secrets-export job
+# checks), as USER/SHA256:fingerprint.
+[tool.repoutils.variables]
+actions = ["SECRETS_EXPORT_KEY"]
+
 # The GitHub settings below are what `just github-settings-check` checks and
 # `just github-settings-ensure` applies (see AGENTS.md's Releases section).
 # Both need a token with administration access, which CI doesn't have.

@@ -109,12 +109,14 @@ Recipes that only check run `uv run repoutils <command>`.
 Recipes that CI runs with a write-capable token or `id-token: write` (posting PR comments and commit statuses, `check-attestations`) use the justfile's `repoutils` variable (`uv run --project <the justfile's directory> --only-group repoutils repoutils`).
 That command installs only repoutils (hash-checked against `uv.lock`) and doesn't build or install exolot.
 repoutils also has composite actions that the workflows use as `uses: sjktools/repoutils/.github/actions/<action>@v<version>`.
-Each runs one repoutils command from the action's own commit with the runner's `python3` and installs nothing:
+Each runs one repoutils command from the action's own commit with the runner's `python3` and installs nothing, except where noted:
 
 - `autofix-start`, `autofix-relock`, `autofix-check`, `autofix-resolve` and `push-bundle` for `/autofix` (see below), and `push-bundle` for `dependabot-push`.
 - `post-comment` for `fix-push.yml`'s report and the Claude workflows' self-test reports.
 - `testpypi-dispatch` for `/testpypi`, `bump-version` for the Bump Version workflow and `release-tag` for `build.yml`'s `release` job.
 - `inspect-secrets` for the Inspect Secrets workflow and `claude-route` for the Claude workflows' `route` jobs.
+- `secrets-environments` for the Export Secrets workflow's `plan` job.
+- `export-secrets` for that workflow's export jobs and `export-secrets-test` for `build.yml`'s `secrets-export` job, which install only age.
 - `prepare-publish` for the publish jobs and `attestations.yml`, and `install-gh-actions-lock` (see above).
 
 `post-comment` and `autofix-start` read `comment-prefix` from `pyproject.toml`, so their jobs check out that file first unless the job already has a checkout.
@@ -194,6 +196,15 @@ The workflow has one job per environment that holds secrets, as a job gets an en
 Add a job when you add an environment with secrets.
 `just inspect-secrets` starts that workflow from your machine and prints its summaries (it needs a token with Actions write access, e.g. `gh auth login`'s).
 `just inspect-secrets --run-id <run>` prints an earlier run's summaries instead.
+The Export Secrets workflow (`export-secrets.yml`, run from `master`) backs up the values of the same secrets with `repoutils secrets export`.
+It encrypts them with age to the GitHub SSH key that the `SECRETS_EXPORT_KEY` Actions variable names, as `USER/SHA256:<fingerprint>`.
+Each job uploads its encrypted file as an artifact kept for a day.
+Its `plan` job lists the environments with `repoutils secrets environments`, so its matrix has one job for the repository and one per environment, with no job to add for a new one.
+`DEPENDABOT_FIX_TOKEN` can't be exported, as only Dependabot's runs get Dependabot secrets.
+`just export-secrets` starts that workflow from your machine, decrypts the export with your SSH key, prints it as TOML and deletes the artifacts.
+That is how to copy secrets between environments or repositories.
+CodeQL flags the workflow's `toJSON(secrets)`, as it does Inspect Secrets', which is by design.
+`build.yml`'s `secrets-export` job checks on every push and PR that the export still works, by round-tripping made-up secrets (never real ones) with `repoutils secrets export --self-test`.
 Two tag rulesets protect `v*` tags: nobody can move or delete one, and only a deploy key can create one.
 That deploy key must be the repository's only one with write access, as the ruleset's bypass covers them all.
 Immutable releases stop a published release's assets and tag from changing.

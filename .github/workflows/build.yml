@@ -657,6 +657,26 @@ jobs:
           path: ${{ runner.temp }}/step-summaries/
           if-no-files-found: ignore
 
+  # Checks that the Export Secrets workflow's export still works, so a broken
+  # age pin, a change to `secrets export` or a wrong or replaced
+  # SECRETS_EXPORT_KEY shows up here rather than in a backup run. repoutils'
+  # export-secrets-test action runs `secrets export --self-test`, which
+  # round-trips made-up secrets (never real ones) through the pinned age,
+  # encrypting to a throwaway age key and to the GitHub key SECRETS_EXPORT_KEY
+  # names. It references no secrets. A fork's or Dependabot's run may not get
+  # the repository's variables, so only master's runs and this repository's own
+  # PRs need the key.
+  secrets-export:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Round-trip made-up secrets through secrets export
+        uses: sjktools/repoutils/.github/actions/export-secrets-test@v0.5.6
+        with:
+          export-key: ${{ vars.SECRETS_EXPORT_KEY }}
+          require-key: ${{ github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]') }}
+
   # Dependabot runs its own uv, which can write uv.lock in a newer format than
   # the uv we pin (a higher revision, simplified markers), churning lines
   # unrelated to the bump; this redoes its version changes with our uv. It also
