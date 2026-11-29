@@ -243,6 +243,10 @@ github-settings-ensure *args:
 inspect-secrets *args:
     uv run repoutils secrets inspect-remote {{ args }}
 
+# Run the Export Secrets workflow on master, decrypt its export with your SSH key, print it and delete the artifacts; needs a token with Actions write access
+export-secrets *args:
+    uv run repoutils secrets export-remote {{ args }}
+
 # Leaves out `just pyright`, a second-opinion type checker that CI deliberately
 # doesn't run (yet), as listed in pyproject.toml's [tool.repoutils.justfile].
 
