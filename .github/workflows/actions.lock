@@ -6,7 +6,6 @@ workflows:
     '.github/workflows/attestations.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/upload-artifact@v7.0.2'
-        - 'astral-sh/setup-uv@v10.3.3'
         - 'astral-sh/setup-uv@v10.4.0'
         - 'extractions/setup-just@v4.0.0'
         - 'sjktools/repoutils@v0.5.6'
@@ -54,7 +53,6 @@ workflows:
     '.github/workflows/publish-pypi.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/upload-artifact@v7.0.2'
-        - 'astral-sh/setup-uv@v10.3.3'
         - 'astral-sh/setup-uv@v10.4.0'
         - 'extractions/setup-just@v4.0.0'
         - 'sjktools/repoutils@v0.5.6'
