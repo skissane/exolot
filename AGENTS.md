@@ -115,7 +115,8 @@ Each runs one repoutils command from the action's own commit with the runner's `
 - `post-comment` for `fix-push.yml`'s report and the Claude workflows' self-test reports.
 - `testpypi-dispatch` for `/testpypi`, `bump-version` for the Bump Version workflow and `release-tag` for `build.yml`'s `release` job.
 - `inspect-secrets` for the Inspect Secrets workflow and `claude-route` for the Claude workflows' `route` jobs.
-- `secrets-environments` and `export-secrets` for the Export Secrets workflow, and `export-secrets-test` for `build.yml`'s `secrets-export` job, which install only age.
+- `secrets-environments` for the Export Secrets workflow's `plan` job.
+- `export-secrets` for that workflow's export jobs and `export-secrets-test` for `build.yml`'s `secrets-export` job, which install only age.
 - `prepare-publish` for the publish jobs and `attestations.yml`, and `install-gh-actions-lock` (see above).
 
 `post-comment` and `autofix-start` read `comment-prefix` from `pyproject.toml`, so their jobs check out that file first unless the job already has a checkout.
