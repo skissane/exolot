@@ -37,6 +37,8 @@ workflows:
         - 'actions/upload-artifact@v7.0.2'
         - 'anthropics/claude-code-action@v1.0.286'
         - 'sjktools/repoutils@v0.5.6'
+    '.github/workflows/export-secrets.yml':
+        - 'sjktools/repoutils@v0.5.6'
     '.github/workflows/fix-push.yml':
         - 'actions/checkout@v7.0.1'
         - 'sjktools/repoutils@v0.5.6'
