@@ -25,6 +25,10 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'astral-sh/setup-uv@v10.4.0'
         - 'extractions/setup-just@v4.0.0'
+    '.github/workflows/bump-uv.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'astral-sh/setup-uv@v10.4.0'
+        - 'sjktools/repoutils@v0.5.7'
     '.github/workflows/bump-version.yml':
         - 'sjktools/repoutils@v0.5.7'
     '.github/workflows/claude-code-review.yml':
