@@ -142,6 +142,9 @@ dependabot = ["DEPENDABOT_FIX_TOKEN"]
 environments.release = ["GH_ACTIONS_TOKEN", "RELEASE_DEPLOY_KEY"]
 # fix-push.yml pushes /autofix's commits to a PR's branch with this.
 environments.autofix = ["AUTOFIX_TOKEN"]
+# bump-uv.yml opens PRs bumping uv with this (Contents, Pull requests and
+# Workflows write); only master can deploy to uv-bump.
+environments.uv-bump = ["UV_BUMP_TOKEN"]
 
 # The Actions variables the workflows use, names only. SECRETS_EXPORT_KEY is
 # the key export-secrets.yml encrypts to (and build.yml's secrets-export job
@@ -197,6 +200,14 @@ allowed-tags = []
 # fix-push.yml. It's apart from release, so the job that pushes a PR's
 # branch can't read the release deploy key.
 [tool.repoutils.environments.autofix]
+deployment-branches = "selected"
+allowed-branches = ["master"]
+allowed-tags = []
+
+# Only master can deploy to uv-bump either, which holds UV_BUMP_TOKEN for
+# bump-uv.yml. It's apart from release and autofix so each job only gets
+# the token it needs.
+[tool.repoutils.environments.uv-bump]
 deployment-branches = "selected"
 allowed-branches = ["master"]
 allowed-tags = []

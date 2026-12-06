@@ -1,0 +1,68 @@
+name: Bump uv
+
+# Opens a PR bumping pyproject.toml's [tool.uv] required-version, every
+# setup-uv and prepare-publish pin, and uv.lock to the uv version Dependabot's
+# uv run uses. Runs weekly a few hours after Dependabot's Monday 04:00 UTC uv
+# update, and by hand from master.
+#
+# Split into two jobs so no job runs the new uv while it holds a token that can
+# push: `bump` re-locks uv.lock with a read-only GITHUB_TOKEN and passes it as
+# an artifact; `push` runs no uv and opens the PR with UV_BUMP_TOKEN (Contents,
+# Pull requests and Workflows write) from the master-only uv-bump environment.
+on:
+  schedule:
+    - cron: "23 7 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: bump-uv
+
+permissions: {}
+
+jobs:
+  bump:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      # To read Dependabot's run logs.
+      actions: read
+      contents: read
+    timeout-minutes: 10
+    outputs:
+      bumped: ${{ steps.bump.outputs.bumped }}
+      version: ${{ steps.bump.outputs.version }}
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      # Keep version in step with pyproject.toml's [tool.uv] required-version.
+      # It runs the new uv itself with `uv tool run`. No cache: this run is on
+      # master, so a cache it saved would reach master's other jobs.
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: "0.13.6"
+          enable-cache: false
+
+      - name: Bump uv
+        id: bump
+        uses: sjktools/repoutils/.github/actions/uv-bump@v0.5.7
+
+  push:
+    needs: bump
+    if: needs.bump.outputs.bumped == 'true'
+    runs-on: ubuntu-latest
+    environment: uv-bump
+    # UV_BUMP_TOKEN does the writing.
+    permissions:
+      contents: read
+    timeout-minutes: 5
+
+    steps:
+      - name: Open the pull request
+        uses: sjktools/repoutils/.github/actions/uv-bump-push@v0.5.7
+        with:
+          version: ${{ needs.bump.outputs.version }}
+          token: ${{ secrets.UV_BUMP_TOKEN }}

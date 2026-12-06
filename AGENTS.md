@@ -56,7 +56,8 @@ Run `just integration` yourself when you change how exolot talks to the server o
 CI pins its tools.
 Every `setup-uv` step sets `version` to the minimum in `pyproject.toml`'s `[tool.uv] required-version`, and every `setup-just` step sets `just-version` to the `justfile`'s `minimum-version`.
 `.python-version` names an exact Python patch release, while the test matrix overrides it with each minor version.
-To upgrade uv or just, change the minimum and every workflow's pin together.
+The Bump uv workflow (`bump-uv.yml`) runs weekly after Dependabot's uv run and opens a PR bumping uv's minimum, every workflow's pin and `uv.lock` to Dependabot's uv version.
+To upgrade uv by hand or to upgrade just, change the minimum and every workflow's pin together.
 `just check-pins` (part of `just check`) checks both and fails if they differ.
 repoutils' `prepare-publish` action (see below) takes the same pins as its `uv-version` and `just-version` inputs, which `just check-pins` checks too.
 Every `actions/checkout` step sets `persist-credentials` to `false`, or to `true` only in a job that pushes with the checkout's token (with a comment saying so).
@@ -115,6 +116,7 @@ Each runs one repoutils command from the action's own commit with the runner's `
 - `autofix-start`, `autofix-relock`, `autofix-check`, `autofix-resolve` and `push-bundle` for `/autofix` (see below), and `push-bundle` for `dependabot-push`.
 - `post-comment` for `fix-push.yml`'s report and the Claude workflows' self-test reports.
 - `testpypi-dispatch` for `/testpypi`, `bump-version` for the Bump Version workflow and `release-tag` for `build.yml`'s `release` job.
+- `uv-bump` and `uv-bump-push` for the Bump uv workflow (`bump-uv.yml`).
 - `inspect-secrets` for the Inspect Secrets workflow and `claude-route` for the Claude workflows' `route` jobs.
 - `secrets-environments` for the Export Secrets workflow's `plan` job.
 - `export-secrets` for that workflow's export jobs and `export-secrets-test` for `build.yml`'s `secrets-export` job, which install only age.
@@ -191,6 +193,10 @@ It takes the digests from GitHub's releases API without downloading anything, so
 `just upstream-check` reports whether there's a newer release.
 It isn't part of `just check`, as a new release would then fail unrelated PRs.
 `GH_ACTIONS_TOKEN` and `RELEASE_DEPLOY_KEY` live in the `release` environment, which only `master` can deploy to, so a workflow run from any other branch can't read them.
+`bump-uv.yml` splits its work across two jobs so no job runs the new uv alongside a write-capable token.
+Its `bump` job re-locks `uv.lock` with a read-only `GITHUB_TOKEN` and `enable-cache: false`, and its `push` job runs no uv and opens the PR with `UV_BUMP_TOKEN`.
+`UV_BUMP_TOKEN` is a fine-grained token on this repository with contents, pull requests and workflows write.
+It lives in the `uv-bump` environment, which only `master` can deploy to, kept apart from `release` and `autofix` so each job gets only the token it needs.
 The Inspect Secrets workflow (`inspect-secrets.yml`, run by hand from `master`) runs `repoutils secrets inspect` on each secret `[tool.repoutils.secrets]` lists.
 It reports each GitHub token's type, owner and expiry (never its value) in its job summary, and fails when a token expires within 14 days or GitHub rejects it.
 Each job runs repoutils' `inspect-secrets` action, which uploads the job's step summary as `step-summaries-<job>-<environment>`.

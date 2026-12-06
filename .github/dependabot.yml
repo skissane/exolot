@@ -24,8 +24,13 @@ updates:
   # exolot has no runtime dependencies, so this updates the dev group, in one PR.
   - package-ecosystem: uv
     directory: /
+    # bump-uv.yml runs a few hours after this to read this run's uv version,
+    # so move its cron along with this time.
     schedule:
       interval: weekly
+      day: monday
+      time: "04:00"
+      timezone: "UTC"
     cooldown:
       default-days: 7
     # repoutils' Bump downstream workflow bumps it, along with its actions.
