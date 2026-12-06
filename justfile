@@ -199,6 +199,10 @@ blame-ignore-revs-check target=env("BLAME_IGNORE_REVS_TARGET", "HEAD"):
 check-pins:
     uv run repoutils check-pins
 
+# Update outdated action version references in Markdown files to match uv.lock
+pins-fix:
+    uv run repoutils check-pins --fix
+
 # Check that every actions/checkout step sets persist-credentials, so none keeps its token by default
 check-checkout-credentials:
     uv run repoutils check-checkout-credentials
@@ -257,15 +261,15 @@ check: lint fmt-check just-fmt-check mypy lint-workflows actions-lock-check whit
 # findings that need a hand edit.
 
 # Reformat code, autofix lint issues and update actions.lock
-fix: fmt just-fmt lint-fix requirements-fix doubled-spaces-fix actions-lock
+fix: fmt just-fmt lint-fix requirements-fix doubled-spaces-fix pins-fix actions-lock
 
 # Check .github/workflows/actions.lock pins every action the workflows use, transitive ones included, to a commit that still verifies upstream (needs gh, logged in, with the github/gh-actions-lock extension)
 actions-lock-check:
     gh actions-lock --verify
 
-# Pin every action the workflows use in .github/workflows/actions.lock (needs gh, logged in, with the github/gh-actions-lock extension)
+# Pin every action the workflows use in .github/workflows/actions.lock, relocking if verification fails (needs gh, logged in, with the github/gh-actions-lock extension)
 actions-lock:
-    gh actions-lock
+    uv run repoutils actions-lock
 
 # Leaves out CI's integration job (`just integration`), which downloads the language server.
 
