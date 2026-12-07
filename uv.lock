@@ -210,7 +210,7 @@ repoutils = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "coverage", specifier = ">=7.17.5" },
+    { name = "coverage", specifier = ">=7.18.0" },
     { name = "diff-cover", specifier = ">=11.0.5" },
     { name = "jactionlint", specifier = ">=2.7.0" },
     { name = "jsonschema", specifier = ">=4.26.0" },
