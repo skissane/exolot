@@ -52,7 +52,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v10.4.0
         with:
-          version: "0.13.6"
+          version: "0.13.7"
           enable-cache: false
 
       - name: Check tag matches version
@@ -115,7 +115,7 @@ jobs:
         # Keep in step with pyproject.toml's [tool.uv] required-version and
         # the justfile's minimum-version, which `just check-pins` checks.
         with:
-          uv-version: "0.13.6"
+          uv-version: "0.13.7"
           just-version: "1.58.0"
 
       # --check-url skips files TestPyPI already has with the same hash, so
@@ -143,7 +143,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v10.4.0
         with:
-          version: "0.13.6"
+          version: "0.13.7"
           enable-cache: false
 
       # Keep just-version in step with the justfile's minimum-version.
@@ -183,7 +183,7 @@ jobs:
         # Keep in step with pyproject.toml's [tool.uv] required-version and
         # the justfile's minimum-version, which `just check-pins` checks.
         with:
-          uv-version: "0.13.6"
+          uv-version: "0.13.7"
           just-version: "1.58.0"
 
       # --check-url skips files PyPI already has with the same hash, so
@@ -208,7 +208,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v10.4.0
         with:
-          version: "0.13.6"
+          version: "0.13.7"
           enable-cache: false
 
       # Keep just-version in step with the justfile's minimum-version.
