@@ -5,6 +5,7 @@ See `README.md` for what exolot does, how it works and how to run the tests.
 
 This file and `README.md` are written one sentence per line rather than wrapped at a fixed width.
 `just sentence-per-line-check` (part of `just check`) enforces that formatting.
+`README.md` names no minimum versions of development tools such as uv and just, as each bump would leave them stale.
 
 ## Commands
 

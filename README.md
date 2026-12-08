@@ -347,7 +347,7 @@ On other platforms (such as Linux on ARM) exolot uses the universal build, which
 
 ## Development
 
-Development uses [uv](https://docs.astral.sh/uv/) (0.13.6 or later) and [just](https://just.systems/) (1.58.0 or later):
+Development uses [uv](https://docs.astral.sh/uv/) and [just](https://just.systems/):
 
 ```sh
 just sync
