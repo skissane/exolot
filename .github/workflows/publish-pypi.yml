@@ -41,55 +41,27 @@ jobs:
     permissions:
       contents: read
     outputs:
-      version: ${{ steps.version.outputs.version }}
+      version: ${{ steps.build.outputs.version }}
 
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      # Keep version in step with pyproject.toml's [tool.uv] required-version.
-      # No cache, so nothing a cache entry holds can reach what this publishes.
-      - name: Install uv
-        uses: astral-sh/setup-uv@v10.4.0
+
+      # Checks a tag push's tag matches the version, sets a manual run's dev
+      # version, builds with uv (no cache, so nothing a cache entry holds can
+      # reach what this publishes) and uploads dist/. A manual run's version
+      # is 0.X.Y.dev<run ID>: the run ID is unique across the repository, so
+      # each run gets its own version. Re-running a run reuses its ID, so once
+      # its upload has succeeded, re-run only failed jobs or start a new run
+      # rather than re-running all jobs.
+      - name: Build distributions
+        id: build
+        uses: sjktools/repoutils/.github/actions/build-dist@v0.6.0
+        # Keep in step with pyproject.toml's [tool.uv] required-version, which
+        # `just check-pins` checks.
         with:
-          version: "0.13.7"
-          enable-cache: false
-
-      - name: Check tag matches version
-        if: github.event_name == 'push'
-        run: |
-          VERSION="$(uv version --short)"
-          if [ "${GITHUB_REF_NAME}" != "v${VERSION}" ]; then
-            echo "Tag ${GITHUB_REF_NAME} does not match pyproject.toml version ${VERSION}"
-            exit 1
-          fi
-
-      # The run ID is unique across the repository, so each manual run gets its
-      # own version, which can't clash with the dev versions the old
-      # publish-testpypi.yml numbered by its run number. Re-running a run
-      # reuses its ID, so once its upload has succeeded, re-run only failed
-      # jobs or start a new run rather than re-running all jobs.
-      # --frozen leaves uv.lock alone; only the built package changes.
-      - name: Set dev version
-        if: github.event_name == 'workflow_dispatch'
-        run: uv version --frozen --bump patch --bump "dev=${GITHUB_RUN_ID}"
-
-      - name: Get version
-        id: version
-        run: echo "version=$(uv version --short)" >> "$GITHUB_OUTPUT"
-
-      - name: Build package
-        run: uv build
-
-      - name: Upload distributions
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: dist
-          path: dist/
-          if-no-files-found: error
-          # Re-running a failed release would otherwise fail on the artifact
-          # its first attempt uploaded.
-          overwrite: true
+          uv-version: "0.13.7"
 
   publish-testpypi:
     needs: build
@@ -111,7 +83,7 @@ jobs:
       # Installs uv and just, downloads dist/, attests it and checks every
       # file has an attestation, with this workflow's identity.
       - name: Prepare publish
-        uses: sjktools/repoutils/.github/actions/prepare-publish@v0.5.7
+        uses: sjktools/repoutils/.github/actions/prepare-publish@v0.6.0
         # Keep in step with pyproject.toml's [tool.uv] required-version and
         # the justfile's minimum-version, which `just check-pins` checks.
         with:
@@ -138,19 +110,15 @@ jobs:
         with:
           persist-credentials: false
 
-      # Keep version in step with pyproject.toml's [tool.uv] required-version.
       # No cache, so nothing a cache entry holds can reach what this publishes.
-      - name: Install uv
-        uses: astral-sh/setup-uv@v10.4.0
+      # Keep uv-version and just-version in step with pyproject.toml's [tool.uv]
+      # required-version and the justfile's minimum-version (`just check-pins`).
+      - name: Set up uv and just
+        uses: sjktools/repoutils/.github/actions/setup-uv-just@v0.6.0
         with:
-          version: "0.13.7"
-          enable-cache: false
-
-      # Keep just-version in step with the justfile's minimum-version.
-      - name: Install just
-        uses: extractions/setup-just@v4.0.0
-        with:
+          uv-version: "0.13.7"
           just-version: "1.58.0"
+          enable-cache: "false"
 
       - name: Check release installs from TestPyPI
         env:
@@ -179,7 +147,7 @@ jobs:
       # Installs uv and just, downloads dist/, attests it and checks every
       # file has an attestation, with this workflow's identity.
       - name: Prepare publish
-        uses: sjktools/repoutils/.github/actions/prepare-publish@v0.5.7
+        uses: sjktools/repoutils/.github/actions/prepare-publish@v0.6.0
         # Keep in step with pyproject.toml's [tool.uv] required-version and
         # the justfile's minimum-version, which `just check-pins` checks.
         with:
@@ -203,19 +171,15 @@ jobs:
         with:
           persist-credentials: false
 
-      # Keep version in step with pyproject.toml's [tool.uv] required-version.
       # No cache, so nothing a cache entry holds can reach what this publishes.
-      - name: Install uv
-        uses: astral-sh/setup-uv@v10.4.0
+      # Keep uv-version and just-version in step with pyproject.toml's [tool.uv]
+      # required-version and the justfile's minimum-version (`just check-pins`).
+      - name: Set up uv and just
+        uses: sjktools/repoutils/.github/actions/setup-uv-just@v0.6.0
         with:
-          version: "0.13.7"
-          enable-cache: false
-
-      # Keep just-version in step with the justfile's minimum-version.
-      - name: Install just
-        uses: extractions/setup-just@v4.0.0
-        with:
+          uv-version: "0.13.7"
           just-version: "1.58.0"
+          enable-cache: "false"
 
       - name: Check release installs from PyPI
         env:

@@ -36,7 +36,7 @@ jobs:
   # Builds without id-token: write, as publish-pypi.yml's build job does, so
   # the build steps (and the build backend they install) can't mint a token.
   # That keeps only the build away from it: the attest job still runs the PR's
-  # justfile and check script with the token, and a same-repo PR can edit this
+  # justfile and check command with the token, and a same-repo PR can edit this
   # workflow anyway, so the split isn't a boundary against the PR's author.
   build:
     # A fork PR's run gets no OIDC token, so attest-action can't sign there.
@@ -50,30 +50,13 @@ jobs:
         with:
           persist-credentials: false
 
-      # Keep version in step with pyproject.toml's [tool.uv] required-version.
-      # No cache, as in the publish job this mirrors.
-      - name: Install uv
-        uses: astral-sh/setup-uv@v10.4.0
+      # The same action publish-pypi.yml's build job runs.
+      - name: Build distributions
+        uses: sjktools/repoutils/.github/actions/build-dist@v0.6.0
+        # Keep in step with pyproject.toml's [tool.uv] required-version, which
+        # `just check-pins` checks.
         with:
-          version: "0.13.7"
-          enable-cache: false
-
-      # Keep just-version in step with the justfile's minimum-version.
-      - name: Install just
-        uses: extractions/setup-just@v4.0.0
-        with:
-          just-version: "1.58.0"
-
-      - name: Build package
-        run: just build
-
-      - name: Upload distributions
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: dist
-          path: dist/
-          if-no-files-found: error
-          overwrite: true
+          uv-version: "0.13.7"
 
   attest:
     needs: build
@@ -89,7 +72,7 @@ jobs:
 
       # The same steps the publish jobs run before uv publish.
       - name: Prepare publish
-        uses: sjktools/repoutils/.github/actions/prepare-publish@v0.5.7
+        uses: sjktools/repoutils/.github/actions/prepare-publish@v0.6.0
         # Keep in step with pyproject.toml's [tool.uv] required-version and
         # the justfile's minimum-version, which `just check-pins` checks.
         with:

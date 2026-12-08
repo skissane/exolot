@@ -75,7 +75,7 @@ dependabot-relock base:
 upstream-check:
     uv run repoutils github-releases check
 
-# Pin sonarlint-vscode's newest release past its cooldown in upstream.toml, if it's newer than the current one (--pr: on a new branch, in a new PR, as bump-sonarlint-vscode.yml does)
+# Pin sonarlint-vscode's newest release past its cooldown in upstream.toml, if it's newer than the current one (--pr: on a new branch, in a new PR, as bump-github-releases.yml does)
 [positional-arguments]
 upstream-bump *args:
     {{ repoutils }} github-releases bump "$@"
@@ -179,6 +179,10 @@ whitespace-check:
 sentence-per-line-check:
     uv run repoutils check-sentence-per-line
 
+# Check relative links in AGENTS.md, README.md and docs/**/*.md point at files and headings that exist
+links-check:
+    uv run repoutils check-links
+
 # Check AGENTS.md and README.md prose for doubled spaces between words
 doubled-spaces-check:
     uv run repoutils check-doubled-spaces
@@ -219,6 +223,10 @@ variables-workflows-check:
 check-justfile:
     uv run repoutils check-justfile --just {{ quote(just_executable()) }} --justfile {{ quote(justfile()) }}
 
+# Check that the project has the standard GitHub Actions workflows, with their names and the repoutils actions they use
+check-workflows:
+    uv run repoutils check-workflows
+
 # Check `secrets export` round-trips made-up secrets through age (on the PATH), also encrypting to the GitHub key given as USER/SHA256:FINGERPRINT
 secrets-export-test $SECRETS_EXPORT_KEY='':
     {{ repoutils }} secrets export --self-test ${SECRETS_EXPORT_KEY:+--github-key "$SECRETS_EXPORT_KEY"}
@@ -255,7 +263,7 @@ export-secrets *args:
 # doesn't run (yet), as listed in pyproject.toml's [tool.repoutils.justfile].
 
 # Run all checks, without fixing anything or running tests
-check: lint fmt-check just-fmt-check mypy lint-workflows actions-lock-check whitespace-check sentence-per-line-check doubled-spaces-check prose-check check-pins check-checkout-credentials secrets-workflows-check variables-workflows-check check-justfile lock-platforms-check requirements-check blame-ignore-revs-check
+check: lint fmt-check just-fmt-check mypy lint-workflows actions-lock-check whitespace-check sentence-per-line-check links-check doubled-spaces-check prose-check check-pins check-checkout-credentials secrets-workflows-check variables-workflows-check check-justfile lock-platforms-check requirements-check blame-ignore-revs-check check-workflows
 
 # Formatting first fixes the long lines it can, so lint-fix stops only on
 # findings that need a hand edit.
