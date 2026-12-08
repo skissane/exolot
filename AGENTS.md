@@ -64,7 +64,7 @@ Every other `setup-uv` step sets `version` and every `setup-just` step sets `jus
 The Bump uv workflow (`bump-uv.yml`) runs weekly after Dependabot's uv run and opens a PR bumping uv's minimum, every workflow's pin and `uv.lock` to Dependabot's uv version.
 To upgrade uv by hand or to upgrade just, change the minimum and every workflow's pin together.
 `just check-pins` (part of `just check`) checks both and fails if they differ.
-repoutils' `prepare-publish` and `build-dist` actions (see below) take the same pins as their `uv-version` and `just-version` inputs, which `just check-pins` checks too.
+repoutils' `prepare-publish` action (see below) takes the same pins as its `uv-version` and `just-version` inputs, and its `build-dist` action takes the uv pin as its `uv-version`, which `just check-pins` checks too.
 Every `actions/checkout` step sets `persist-credentials` to `false`, or to `true` only in a job that pushes with the checkout's token (with a comment saying so).
 `just check-checkout-credentials` (part of `just check`) fails on any step that doesn't.
 jactionlint's `artipacked` rule can't enforce this because it skips checkout v6 and later, which still leave the token readable by every later step.
@@ -134,11 +134,11 @@ Each runs one repoutils command from the action's own commit with the runner's `
 `just check-pins` checks that `actions.lock` locks every repoutils action at the commit the locked repoutils package was built from, so the actions' `@v<version>` and `uv.lock`'s repoutils move together.
 It also checks that the README's repoutils action references name the locked version, and `just pins-fix` (part of `just fix`) updates them.
 repoutils' Bump downstream workflow opens a PR here that moves both at each repoutils release, so `.github/dependabot.yml` tells Dependabot to ignore repoutils in both ecosystems.
-The jobs that post comments and commit statuses (`post-patch-coverage`, `post-coverage-status`, `post-self-analysis`, `long-files` and `added-strings`) run nothing from the PR beside their write-capable token.
+The jobs that post comments and commit statuses (`post-patch-coverage`, `post-coverage-status`, `post-self-analysis`, `long-files` and `added-strings`) run none of the PR's checked-out files beside their write-capable token.
 All but `post-self-analysis` run repoutils' actions, which install nothing.
 `post-patch-coverage` and `post-coverage-status` check out the PR's base commit and read its settings.
 `post-self-analysis` checks out the base commit too, so a PR's changes to the justfile, `pyproject.toml` or `uv.lock` take effect only once it merges.
-The workflow file itself still comes from the PR, as in any `pull_request` run.
+The workflow file itself still comes from the PR, as in any `pull_request` run, so these jobs only post on PRs from this repository.
 The `long-files` and `added-strings` actions check out the PR's head into `head/` as data only.
 That checkout's `pyproject.toml` is read as data, so a PR's changes to `[tool.repoutils]`'s report settings apply to its own reports.
 `comment-prefix = "exolot"` keeps the PR comments' hidden markers as they were before repoutils (`<!-- exolot-patch-coverage -->`, `<!-- exolot-self-analysis -->`).
