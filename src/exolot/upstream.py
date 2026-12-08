@@ -2,7 +2,7 @@
 
 `repoutils github-releases bump` writes upstream.toml, configured in
 pyproject.toml's [tool.repoutils.github-releases.sonarlint-vscode], and the
-Bump sonarlint-vscode workflow runs it daily, so exolot only reads it. `repo`
+Bump GitHub releases workflow runs it daily, so exolot only reads it. `repo`
 is the repository whose releases it pins, `current` is the release exolot uses
 by default, and each [releases."<tag>"] table maps each of that release's
 assets to its digest, as GitHub's releases API gives it. Earlier releases are

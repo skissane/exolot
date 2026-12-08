@@ -75,7 +75,7 @@ dependabot-relock base:
 upstream-check:
     uv run repoutils github-releases check
 
-# Pin sonarlint-vscode's newest release past its cooldown in upstream.toml, if it's newer than the current one (--pr: on a new branch, in a new PR, as bump-sonarlint-vscode.yml does)
+# Pin sonarlint-vscode's newest release past its cooldown in upstream.toml, if it's newer than the current one (--pr: on a new branch, in a new PR, as bump-github-releases.yml does)
 [positional-arguments]
 upstream-bump *args:
     {{ repoutils }} github-releases bump "$@"

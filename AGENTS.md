@@ -9,7 +9,7 @@ This file and `README.md` are written one sentence per line rather than wrapped 
 
 ## Commands
 
-CI (`.github/workflows/build.yml`) calls the `justfile`'s recipes rather than running commands inline.
+CI (`.github/workflows/ci.yml`) calls the `justfile`'s recipes rather than running commands inline.
 Run `just ci` before opening a PR to run everything CI runs.
 `just check` runs every check without fixing anything or running tests.
 `just fix` applies every autofix, and `just --list` shows the individual recipes.
@@ -29,6 +29,9 @@ Only running `just pyright` on a machine with no `node` on its `PATH` downloads 
 ruff itself prints its warnings without failing on them, and gives them only for files it reparses.
 `just whitespace-check` (part of `just check`) fails on trailing whitespace, a leading blank line or a missing or extra final newline in any Git-tracked text file.
 `just doubled-spaces-check` (part of `just check`) fails on doubled spaces between words in `AGENTS.md` and `README.md` prose, and `just doubled-spaces-fix` (part of `just fix`) collapses them.
+`just links-check` (part of `just check`) fails on a relative link in `AGENTS.md` or `README.md` to a file or heading that doesn't exist.
+`just check-workflows` (part of `just check`) fails unless the workflows that repoutils makes standard exist under their standard file names and `name`s and use repoutils' actions for their jobs (see repoutils' `docs/checks.md`).
+A standard workflow or action left out on purpose goes in `pyproject.toml`'s `[tool.repoutils.workflows]`, which exolot doesn't need today.
 `just check-justfile` (part of `just check`) checks that the justfile has repoutils' standard recipes and that `check`, `fix`, `ci` and `patch-coverage` reach the standard ones.
 A recipe or dependency exolot leaves out on purpose goes in `pyproject.toml`'s `[tool.repoutils.justfile]`, which today keeps `pyright` out of `check`.
 Every `just` run first runs `repoutils git-config-setup` to point the checkout's `blame.ignoreRevsFile` at `.git-blame-ignore-revs`, so `git blame` skips the commits listed there (none yet).
@@ -47,7 +50,7 @@ Cover the changed lines it reports where a test is worth it.
 CI's coverage job shows total and patch coverage in its job summary on every push and PR (on `master`, the patch is the commit's own change).
 Its `post-coverage-status` job posts them as the `coverage/project` and `coverage/patch` commit statuses (always `success`) on `master`'s commits and on non-Dependabot PRs from this repository.
 That gives `master`'s statuses a history of coverage.
-On those PRs, its `post-patch-coverage` job also posts the patch coverage report as a PR comment (`just patch-coverage-post`).
+On those PRs, its `post-patch-coverage` job also posts the patch coverage report as a PR comment (repoutils' `post-patch-coverage` action).
 The report includes the project's coverage and its change from the base commit's `coverage/project` status.
 The comment warns without failing anything when a PR drops total coverage by more than 2 points or leaves patch coverage more than 1 point below the base's total.
 `[tool.repoutils.coverage]` can change both thresholds.
@@ -55,12 +58,13 @@ The base's CI may still be running when a PR's coverage is ready, so the coverag
 `just ci` leaves out CI's `integration` job (`just integration`), which runs the end-to-end tests and downloads the ~250 MB language server.
 Run `just integration` yourself when you change how exolot talks to the server or unpacks it.
 CI pins its tools.
-Every `setup-uv` step sets `version` to the minimum in `pyproject.toml`'s `[tool.uv] required-version`, and every `setup-just` step sets `just-version` to the `justfile`'s `minimum-version`.
+Most jobs install both with repoutils' `setup-uv-just` action, whose `uv-version` input is the minimum in `pyproject.toml`'s `[tool.uv] required-version` and whose `just-version` is the `justfile`'s `minimum-version`.
+Every other `setup-uv` step sets `version` and every `setup-just` step sets `just-version` to the same pins.
 `.python-version` names an exact Python patch release, while the test matrix overrides it with each minor version.
 The Bump uv workflow (`bump-uv.yml`) runs weekly after Dependabot's uv run and opens a PR bumping uv's minimum, every workflow's pin and `uv.lock` to Dependabot's uv version.
 To upgrade uv by hand or to upgrade just, change the minimum and every workflow's pin together.
 `just check-pins` (part of `just check`) checks both and fails if they differ.
-repoutils' `prepare-publish` action (see below) takes the same pins as its `uv-version` and `just-version` inputs, which `just check-pins` checks too.
+repoutils' `prepare-publish` and `build-dist` actions (see below) take the same pins as their `uv-version` and `just-version` inputs, which `just check-pins` checks too.
 Every `actions/checkout` step sets `persist-credentials` to `false`, or to `true` only in a job that pushes with the checkout's token (with a comment saying so).
 `just check-checkout-credentials` (part of `just check`) fails on any step that doesn't.
 jactionlint's `artipacked` rule can't enforce this because it skips checkout v6 and later, which still leave the token readable by every later step.
@@ -88,10 +92,10 @@ Dependabot bumps the actions weekly with a 7-day cooldown and regenerates the lo
 It can leave a stale entry behind, failing `actions-lock-check`, and nothing fixes its github-actions PRs automatically, so comment `/autofix` (see below) on such a PR to relock it.
 It bumps the dev dependencies in `uv.lock` weekly too, using its own uv.
 Dependabot's uv can write `uv.lock` in a newer format than the pinned uv, churning lines unrelated to the bump.
-On Dependabot's uv PRs, `build.yml`'s `dependabot-fix` job runs `just dependabot-relock origin/<base>` (`repoutils dependabot-relock`).
+On Dependabot's uv PRs, `ci.yml`'s `dependabot-fix` job runs repoutils' `dependabot-fix` action, which runs `repoutils dependabot-relock origin/<base>`.
 It restores the merge base's `uv.lock` and re-locks it with the pinned uv, upgrading only the packages Dependabot bumped, to exactly the versions it chose.
 If that fails or locks other versions, the job fails and Dependabot's `uv.lock` stays.
-Dependabot also leaves `pyproject.toml`'s minimums as they were, which fails `requirements-check`, so the job then runs `just requirements-fix` and `just lock` to raise them.
+Dependabot also leaves `pyproject.toml`'s minimums as they were, which fails `requirements-check`, so the action then raises them as `just requirements-fix` does and re-locks.
 `dependabot-fix` runs the branch's code with a read-only token and uploads its commit as a Git bundle.
 Then `dependabot-push` (which runs nothing from the branch) uses repoutils' `push-bundle` action to check that the bundle is one commit on the PR head changing only `pyproject.toml` and `uv.lock`.
 It pushes that commit with the `DEPENDABOT_FIX_TOKEN` Dependabot secret (a fine-grained token with only contents write on this repository) so the push triggers CI.
@@ -100,7 +104,7 @@ GitHub's API doesn't serve step summaries, so every job that writes one also upl
 A step that writes to `$GITHUB_STEP_SUMMARY` (itself or through a command such as `just patch-coverage-post`) starts with a `trap` that copies that file to `$RUNNER_TEMP/step-summaries/<name>.md` when the step exits.
 The trap copies it even when the step fails, keeping a failed step's summary as well.
 The job's last step (`Upload the step summaries`) uploads that directory as the artifact `step-summaries-${{ github.job }}` with `if: always()` and `if-no-files-found: ignore`.
-Copy both from an existing job, such as `long-files` in `build.yml`.
+Copy both from an existing job, such as `coverage` in `ci.yml`.
 A matrix job adds its matrix values to the artifact's name, as each artifact in a run needs its own name.
 
 ## repoutils
@@ -114,23 +118,28 @@ That command installs only repoutils (hash-checked against `uv.lock`) and doesn'
 repoutils also has composite actions that the workflows use as `uses: sjktools/repoutils/.github/actions/<action>@v<version>`.
 Each runs one repoutils command from the action's own commit with the runner's `python3` and installs nothing, except where noted:
 
-- `autofix-start`, `autofix-relock`, `autofix-check`, `autofix-resolve` and `push-bundle` for `/autofix` (see below), and `push-bundle` for `dependabot-push`.
+- `autofix-start`, `autofix-relock`, `autofix-check`, `autofix-merge`, `autofix-resolve` and `push-bundle` for `/autofix` (see below), and `dependabot-fix` and `push-bundle` for the Dependabot jobs.
 - `post-comment` for `fix-push.yml`'s report and the Claude workflows' self-test reports.
-- `testpypi-dispatch` for `/testpypi`, `bump-version` for the Bump Version workflow and `release-tag` for `build.yml`'s `release` job.
+- `testpypi-dispatch` for `/testpypi`, `bump-version` for the Bump Version workflow and `release-tag` for `ci.yml`'s `release` job.
+- `post-patch-coverage`, `post-coverage-status`, `long-files` and `added-strings` for the `ci.yml` jobs of those names.
+- `github-releases-bump` for the Bump GitHub releases workflow (`bump-github-releases.yml`).
 - `uv-bump` and `uv-bump-push` for the Bump uv workflow (`bump-uv.yml`).
 - `inspect-secrets` for the Inspect Secrets workflow and `claude-route` for the Claude workflows' `route` jobs.
-- `secrets-environments` for the Export Secrets workflow's `plan` job.
-- `export-secrets` for that workflow's export jobs and `export-secrets-test` for `build.yml`'s `secrets-export` job, which install only age.
-- `prepare-publish` for the publish jobs and `attestations.yml`, and `install-gh-actions-lock` (see above).
+- `secrets-environments` for the Inspect Secrets and Export Secrets workflows' `plan` jobs.
+- `export-secrets` for that workflow's export jobs and `export-secrets-test` for `ci.yml`'s `secrets-export` job, which install only age.
+- `build-dist` and `prepare-publish` for the publish workflow and `attestations.yml`, and `install-gh-actions-lock` (see above).
+- `setup-uv-just`, which installs uv and just (see above) and optionally runs `just sync`.
 
 `post-comment` and `autofix-start` read `comment-prefix` from `pyproject.toml`, so their jobs check out that file first unless the job already has a checkout.
 `just check-pins` checks that `actions.lock` locks every repoutils action at the commit the locked repoutils package was built from, so the actions' `@v<version>` and `uv.lock`'s repoutils move together.
 It also checks that the README's repoutils action references name the locked version, and `just pins-fix` (part of `just fix`) updates them.
 repoutils' Bump downstream workflow opens a PR here that moves both at each repoutils release, so `.github/dependabot.yml` tells Dependabot to ignore repoutils in both ecosystems.
-On PRs, the jobs that post comments and commit statuses (`post-patch-coverage`, `post-coverage-status`, `post-self-analysis`, `long-files` and `added-strings`) check out the PR's base commit rather than the PR.
-That way a PR's changes to the justfile, `pyproject.toml` or `uv.lock` don't run beside their write-capable token and take effect only once it merges.
+The jobs that post comments and commit statuses (`post-patch-coverage`, `post-coverage-status`, `post-self-analysis`, `long-files` and `added-strings`) run nothing from the PR beside their write-capable token.
+All but `post-self-analysis` run repoutils' actions, which install nothing.
+`post-patch-coverage` and `post-coverage-status` check out the PR's base commit and read its settings.
+`post-self-analysis` checks out the base commit too, so a PR's changes to the justfile, `pyproject.toml` or `uv.lock` take effect only once it merges.
 The workflow file itself still comes from the PR, as in any `pull_request` run.
-`long-files` and `added-strings` report on the PR's head, so they also check it out into `head/` as data only and run the base's `[no-cd]` recipes in it with `just --justfile ../justfile`.
+The `long-files` and `added-strings` actions check out the PR's head into `head/` as data only.
 That checkout's `pyproject.toml` is read as data, so a PR's changes to `[tool.repoutils]`'s report settings apply to its own reports.
 `comment-prefix = "exolot"` keeps the PR comments' hidden markers as they were before repoutils (`<!-- exolot-patch-coverage -->`, `<!-- exolot-self-analysis -->`).
 `[tool.repoutils.secrets]` lists the secrets the workflows use.
@@ -183,13 +192,13 @@ A branch that predates `fix.yml` has to merge `master` in before `/autofix` can 
 Releases are cut from `master`.
 The Bump Version workflow (run from `master`) opens a PR bumping `version` in `pyproject.toml` and `uv.lock` with the `GH_ACTIONS_TOKEN` secret.
 It uses repoutils' `bump-version` action, which edits both files as text and runs no uv alongside the token.
-Once the PR merges, `build.yml`'s `release` job uses repoutils' `release-tag` action to push the tag `v<version>` over SSH with the `RELEASE_DEPLOY_KEY` deploy key.
+Once the PR merges, `ci.yml`'s `release` job uses repoutils' `release-tag` action to push the tag `v<version>` over SSH with the `RELEASE_DEPLOY_KEY` deploy key.
 That tag triggers `publish-pypi.yml`, and the job then creates the GitHub release with its own `GITHUB_TOKEN`.
 `publish-pypi.yml` publishes to TestPyPI and checks that the release installs from there.
 It publishes the same files to PyPI only once Simon approves the `pypi` environment's deployment, which only `v*` tags can make.
 `src/exolot/upstream.toml` holds the sonarlint-vscode release exolot downloads by default, and the digests it checks each VSIX against.
 `repoutils github-releases bump` writes that file (configured in `pyproject.toml`'s `[tool.repoutils.github-releases.sonarlint-vscode]`), so don't edit it by hand.
-The Bump sonarlint-vscode workflow (`bump-sonarlint-vscode.yml`) runs it daily on `master` and opens a PR with `GH_ACTIONS_TOKEN` when sonarlint-vscode has a newer release at least 7 days old.
+The Bump GitHub releases workflow (`bump-github-releases.yml`) runs it daily on `master` and opens a PR with `GH_ACTIONS_TOKEN` when sonarlint-vscode has a newer release at least 7 days old.
 It takes the digests from GitHub's releases API without downloading anything, so check that PR's `integration` job (which isn't required) before merging it, and cut a release after.
 `just upstream-check` reports whether there's a newer release.
 It isn't part of `just check`, as a new release would then fail unrelated PRs.
@@ -201,8 +210,7 @@ It lives in the `uv-bump` environment, which only `master` can deploy to, kept a
 The Inspect Secrets workflow (`inspect-secrets.yml`, run by hand from `master`) runs `repoutils secrets inspect` on each secret `[tool.repoutils.secrets]` lists.
 It reports each GitHub token's type, owner and expiry (never its value) in its job summary, and fails when a token expires within 14 days or GitHub rejects it.
 Each job runs repoutils' `inspect-secrets` action, which uploads the job's step summary as `step-summaries-<job>-<environment>`.
-The workflow has one job per environment that holds secrets, as a job gets an environment's secrets only by deploying to it.
-Add a job when you add an environment with secrets.
+Its `plan` job lists the environments with `repoutils secrets environments`, so its matrix has one job for the repository and one per environment that holds secrets, as a job gets an environment's secrets only by deploying to it.
 `just inspect-secrets` starts that workflow from your machine and prints its summaries (it needs a token with Actions write access, e.g. `gh auth login`'s).
 `just inspect-secrets --run-id <run>` prints an earlier run's summaries instead.
 The Export Secrets workflow (`export-secrets.yml`, run from `master`) backs up the values of the same secrets with `repoutils secrets export`.
@@ -213,12 +221,12 @@ Its `plan` job lists the environments with `repoutils secrets environments`, so 
 `just export-secrets` starts that workflow from your machine, decrypts the export with your SSH key, prints it as TOML and deletes the artifacts.
 That is how to copy secrets between environments or repositories.
 CodeQL flags the workflow's `toJSON(secrets)`, as it does Inspect Secrets', which is by design.
-`build.yml`'s `secrets-export` job checks on every push and PR that the export still works, by round-tripping made-up secrets (never real ones) with `repoutils secrets export --self-test`.
+`ci.yml`'s `secrets-export` job checks on every push and PR that the export still works, by round-tripping made-up secrets (never real ones) with `repoutils secrets export --self-test`.
 Two tag rulesets protect `v*` tags: nobody can move or delete one, and only a deploy key can create one.
 That deploy key must be the repository's only one with write access, as the ruleset's bypass covers them all.
 Immutable releases stop a published release's assets and tag from changing.
 A poisoned Actions cache entry can't reach the jobs that publish, attest, tag or bump a release.
-Those that publish or attest install uv with `enable-cache: false` (`prepare-publish` does), and those that tag or bump install no uv at all.
+Those that build, publish or attest install uv with `enable-cache: false` (`build-dist` and `prepare-publish` do), and those that tag or bump install no uv at all.
 
 `pyproject.toml`'s `[tool.repoutils]` declares these settings along with the labels, the repository settings and `master`'s ruleset.
 `just github-settings-check` checks that the repository matches it, and `just github-settings-ensure` applies it (see repoutils' README).

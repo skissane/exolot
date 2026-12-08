@@ -1,0 +1,48 @@
+name: Bump GitHub releases
+
+# Opens a PR bumping src/exolot/upstream.toml to sonarlint-vscode's newest
+# release that's at least 7 days old, with repoutils' github-releases-bump
+# action (`repoutils github-releases bump --pr`, configured in
+# pyproject.toml's [tool.repoutils.github-releases.sonarlint-vscode]). It takes
+# each asset's digest from GitHub's releases API and downloads nothing. It
+# does nothing if upstream.toml is up to date, or if that release's PR is
+# already open.
+#
+# It runs daily, and by hand from master to bump sooner.
+#
+# One job is enough: the action runs repoutils from its own commit with the
+# runner's python3, installing nothing, and runs no code from exolot or from
+# sonarlint-vscode. The action is the job's only step, as it checks out
+# master into the workspace with the token.
+#
+# GH_ACTIONS_TOKEN (Contents and Pull requests write) opens the PR, rather than
+# the GITHUB_TOKEN, as a PR a GITHUB_TOKEN opens starts no CI. It lives in the
+# release environment, which only master can deploy to.
+#
+# The PR isn't automerged: `integration`, which downloads four of the five
+# VSIXes and so checks their digests, isn't a required check. Check that it
+# passed before merging, and cut a release (Actions → Bump Version) after.
+on:
+  schedule:
+    - cron: "41 5 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: bump-github-releases
+
+permissions: {}
+
+jobs:
+  bump:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    environment: release
+    # GH_ACTIONS_TOKEN does the writing.
+    permissions:
+      contents: read
+    timeout-minutes: 10
+
+    steps:
+      - uses: sjktools/repoutils/.github/actions/github-releases-bump@v0.6.0
+        with:
+          token: ${{ secrets.GH_ACTIONS_TOKEN }}
