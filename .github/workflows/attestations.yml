@@ -55,7 +55,7 @@ jobs:
 
       # The same action publish-pypi.yml's build job runs.
       - name: Build distributions
-        uses: sjktools/repoutils/.github/actions/build-dist@v0.6.1
+        uses: sjktools/repoutils/.github/actions/build-dist@v0.6.2
         # Keep in step with pyproject.toml's [tool.uv] required-version, which
         # `just check-pins` checks.
         with:
@@ -75,7 +75,7 @@ jobs:
 
       # The same steps the publish jobs run before uv publish.
       - name: Prepare publish
-        uses: sjktools/repoutils/.github/actions/prepare-publish@v0.6.1
+        uses: sjktools/repoutils/.github/actions/prepare-publish@v0.6.2
         # Keep in step with pyproject.toml's [tool.uv] required-version and
         # the justfile's minimum-version, which `just check-pins` checks.
         with:
