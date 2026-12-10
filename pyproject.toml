@@ -2,7 +2,7 @@
 name = "exolot"
 version = "0.7.0"
 description = "Analyze code locally from the command line with the SonarQube for IDE language server"
-readme = "README.md"
+dynamic = ["readme"]
 requires-python = ">=3.12"
 license = "MIT"
 dependencies = []
@@ -23,7 +23,7 @@ exolot = "exolot.cli:main"
 [build-system]
 # repoutils provides the build hook below. uv.lock doesn't lock build
 # requirements, so it's pinned here by version.
-requires = ["hatchling", "repoutils==0.6.0"]
+requires = ["hatchling", "repoutils==0.6.1"]
 build-backend = "hatchling.build"
 
 # Records the commit a build comes from in the sdist and the wheel, for
@@ -31,11 +31,16 @@ build-backend = "hatchling.build"
 [tool.hatch.build.hooks.repoutils-build-info]
 file = "src/exolot/build_info.json"
 
+# Sets the package's description to README.md, with its relative links
+# pointing at the release's tag (or the build's commit) on GitHub, so they
+# work on PyPI.
+[tool.hatch.metadata.hooks.repoutils-readme]
+
 [dependency-groups]
 # Repository checks and CI helpers (see AGENTS.md). Its own group, so CI jobs
 # that hold a write-capable token can install it alone, hash-checked against
 # uv.lock, with `uv run --only-group repoutils`.
-repoutils = ["repoutils>=0.6.0"]
+repoutils = ["repoutils>=0.6.1"]
 dev = [
     { include-group = "repoutils" },
     "coverage>=7.18.0",
@@ -68,11 +73,6 @@ default-branch = "master"
 # The optional repoutils features exolot uses, which decide the standard
 # justfile recipes `just check-justfile` asks for.
 features = ["pypi-publication"]
-
-# The standard justfile recipes and dependencies exolot leaves out on purpose.
-# `check` leaves out `pyright` (see AGENTS.md).
-[tool.repoutils.justfile]
-omit-dependencies = { check = ["pyright"] }
 
 # The platforms uv.lock may have wheels for, matching [tool.uv] environments.
 # "os" allows any arch, and "os:arch" one; "linux" matches manylinux and musllinux.
@@ -145,6 +145,9 @@ environments.autofix = ["AUTOFIX_TOKEN"]
 # bump-uv.yml opens PRs bumping uv with this (Contents, Pull requests and
 # Workflows write); only master can deploy to uv-bump.
 environments.uv-bump = ["UV_BUMP_TOKEN"]
+# dependabot-merge.yml syncs and merges Dependabot's PRs, which change
+# workflows, with this.
+environments.dependabot-merge = ["DEPENDABOT_MERGE_TOKEN"]
 
 # The Actions variables the workflows use, names only. SECRETS_EXPORT_KEY is
 # the key export-secrets.yml encrypts to (and ci.yml's secrets-export job
@@ -208,6 +211,14 @@ allowed-tags = []
 # bump-uv.yml. It's apart from release and autofix so each job only gets
 # the token it needs.
 [tool.repoutils.environments.uv-bump]
+deployment-branches = "selected"
+allowed-branches = ["master"]
+allowed-tags = []
+
+# Only master can deploy to dependabot-merge either, which holds
+# DEPENDABOT_MERGE_TOKEN for dependabot-merge.yml. It's apart from the others,
+# as DEPENDABOT_MERGE_TOKEN can merge into master.
+[tool.repoutils.environments.dependabot-merge]
 deployment-branches = "selected"
 allowed-branches = ["master"]
 allowed-tags = []

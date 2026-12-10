@@ -32,6 +32,9 @@ concurrency:
 
 permissions: {}
 
+env:
+  PYTHONUNBUFFERED: "1"
+
 jobs:
   bump:
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
@@ -43,6 +46,6 @@ jobs:
     timeout-minutes: 10
 
     steps:
-      - uses: sjktools/repoutils/.github/actions/github-releases-bump@v0.6.0
+      - uses: sjktools/repoutils/.github/actions/github-releases-bump@v0.6.1
         with:
           token: ${{ secrets.GH_ACTIONS_TOKEN }}

@@ -16,7 +16,7 @@ name: Publish
 # patch release numbered by the run's ID, e.g. 0.2.1.dev41908943359, as
 # TestPyPI never accepts the same version twice. It never reaches the PyPI
 # jobs, even on a tag. On a PR from this repo, the owner can start one for the
-# PR's branch by commenting just "/testpypi" (testpypi-comment.yml).
+# PR's branch by commenting "/testpypi" (testpypi-comment.yml).
 #
 # TestPyPI and PyPI trusted publishing both name this file, so renaming it
 # means updating both trusted publishers.
@@ -32,6 +32,9 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+
+env:
+  PYTHONUNBUFFERED: "1"
 
 jobs:
   # Builds in its own job, without the publish jobs' id-token: write, so the
@@ -57,7 +60,7 @@ jobs:
       # rather than re-running all jobs.
       - name: Build distributions
         id: build
-        uses: sjktools/repoutils/.github/actions/build-dist@v0.6.0
+        uses: sjktools/repoutils/.github/actions/build-dist@v0.6.1
         # Keep in step with pyproject.toml's [tool.uv] required-version, which
         # `just check-pins` checks.
         with:
@@ -83,7 +86,7 @@ jobs:
       # Installs uv and just, downloads dist/, attests it and checks every
       # file has an attestation, with this workflow's identity.
       - name: Prepare publish
-        uses: sjktools/repoutils/.github/actions/prepare-publish@v0.6.0
+        uses: sjktools/repoutils/.github/actions/prepare-publish@v0.6.1
         # Keep in step with pyproject.toml's [tool.uv] required-version and
         # the justfile's minimum-version, which `just check-pins` checks.
         with:
@@ -114,7 +117,7 @@ jobs:
       # Keep uv-version and just-version in step with pyproject.toml's [tool.uv]
       # required-version and the justfile's minimum-version (`just check-pins`).
       - name: Set up uv and just
-        uses: sjktools/repoutils/.github/actions/setup-uv-just@v0.6.0
+        uses: sjktools/repoutils/.github/actions/setup-uv-just@v0.6.1
         with:
           uv-version: "0.13.7"
           just-version: "1.58.0"
@@ -147,7 +150,7 @@ jobs:
       # Installs uv and just, downloads dist/, attests it and checks every
       # file has an attestation, with this workflow's identity.
       - name: Prepare publish
-        uses: sjktools/repoutils/.github/actions/prepare-publish@v0.6.0
+        uses: sjktools/repoutils/.github/actions/prepare-publish@v0.6.1
         # Keep in step with pyproject.toml's [tool.uv] required-version and
         # the justfile's minimum-version, which `just check-pins` checks.
         with:
@@ -175,7 +178,7 @@ jobs:
       # Keep uv-version and just-version in step with pyproject.toml's [tool.uv]
       # required-version and the justfile's minimum-version (`just check-pins`).
       - name: Set up uv and just
-        uses: sjktools/repoutils/.github/actions/setup-uv-just@v0.6.0
+        uses: sjktools/repoutils/.github/actions/setup-uv-just@v0.6.1
         with:
           uv-version: "0.13.7"
           just-version: "1.58.0"
