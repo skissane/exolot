@@ -57,7 +57,7 @@ jobs:
       # rather than re-running all jobs.
       - name: Build distributions
         id: build
-        uses: sjktools/repoutils/.github/actions/build-dist@v0.6.0
+        uses: sjktools/repoutils/.github/actions/build-dist@v0.6.1
         # Keep in step with pyproject.toml's [tool.uv] required-version, which
         # `just check-pins` checks.
         with:
@@ -83,7 +83,7 @@ jobs:
       # Installs uv and just, downloads dist/, attests it and checks every
       # file has an attestation, with this workflow's identity.
       - name: Prepare publish
-        uses: sjktools/repoutils/.github/actions/prepare-publish@v0.6.0
+        uses: sjktools/repoutils/.github/actions/prepare-publish@v0.6.1
         # Keep in step with pyproject.toml's [tool.uv] required-version and
         # the justfile's minimum-version, which `just check-pins` checks.
         with:
@@ -114,7 +114,7 @@ jobs:
       # Keep uv-version and just-version in step with pyproject.toml's [tool.uv]
       # required-version and the justfile's minimum-version (`just check-pins`).
       - name: Set up uv and just
-        uses: sjktools/repoutils/.github/actions/setup-uv-just@v0.6.0
+        uses: sjktools/repoutils/.github/actions/setup-uv-just@v0.6.1
         with:
           uv-version: "0.13.7"
           just-version: "1.58.0"
@@ -147,7 +147,7 @@ jobs:
       # Installs uv and just, downloads dist/, attests it and checks every
       # file has an attestation, with this workflow's identity.
       - name: Prepare publish
-        uses: sjktools/repoutils/.github/actions/prepare-publish@v0.6.0
+        uses: sjktools/repoutils/.github/actions/prepare-publish@v0.6.1
         # Keep in step with pyproject.toml's [tool.uv] required-version and
         # the justfile's minimum-version, which `just check-pins` checks.
         with:
@@ -175,7 +175,7 @@ jobs:
       # Keep uv-version and just-version in step with pyproject.toml's [tool.uv]
       # required-version and the justfile's minimum-version (`just check-pins`).
       - name: Set up uv and just
-        uses: sjktools/repoutils/.github/actions/setup-uv-just@v0.6.0
+        uses: sjktools/repoutils/.github/actions/setup-uv-just@v0.6.1
         with:
           uv-version: "0.13.7"
           just-version: "1.58.0"

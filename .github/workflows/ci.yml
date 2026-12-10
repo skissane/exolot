@@ -27,7 +27,7 @@ jobs:
       # Keep uv-version and just-version in step with pyproject.toml's [tool.uv]
       # required-version and the justfile's minimum-version (`just check-pins`).
       - name: Set up uv and just
-        uses: sjktools/repoutils/.github/actions/setup-uv-just@v0.6.0
+        uses: sjktools/repoutils/.github/actions/setup-uv-just@v0.6.1
         with:
           uv-version: "0.13.7"
           just-version: "1.58.0"
@@ -69,7 +69,7 @@ jobs:
       # Keep uv-version and just-version in step with pyproject.toml's [tool.uv]
       # required-version and the justfile's minimum-version (`just check-pins`).
       - name: Set up uv and just
-        uses: sjktools/repoutils/.github/actions/setup-uv-just@v0.6.0
+        uses: sjktools/repoutils/.github/actions/setup-uv-just@v0.6.1
         with:
           uv-version: "0.13.7"
           just-version: "1.58.0"
@@ -82,7 +82,7 @@ jobs:
 
       # For `just check`'s actions-lock-check.
       - name: Install gh-actions-lock
-        uses: sjktools/repoutils/.github/actions/install-gh-actions-lock@v0.6.0
+        uses: sjktools/repoutils/.github/actions/install-gh-actions-lock@v0.6.1
 
       # GH_TOKEN is the job's read-only token, which is all gh actions-lock
       # needs to verify each locked commit against the action's repository.
@@ -125,7 +125,7 @@ jobs:
       # Keep uv-version and just-version in step with pyproject.toml's [tool.uv]
       # required-version and the justfile's minimum-version (`just check-pins`).
       - name: Set up uv and just
-        uses: sjktools/repoutils/.github/actions/setup-uv-just@v0.6.0
+        uses: sjktools/repoutils/.github/actions/setup-uv-just@v0.6.1
         with:
           uv-version: "0.13.7"
           just-version: "1.58.0"
@@ -191,7 +191,7 @@ jobs:
       # Keep uv-version and just-version in step with pyproject.toml's [tool.uv]
       # required-version and the justfile's minimum-version (`just check-pins`).
       - name: Set up uv and just
-        uses: sjktools/repoutils/.github/actions/setup-uv-just@v0.6.0
+        uses: sjktools/repoutils/.github/actions/setup-uv-just@v0.6.1
         with:
           uv-version: "0.13.7"
           just-version: "1.58.0"
@@ -297,7 +297,7 @@ jobs:
           ref: ${{ github.event.pull_request.base.sha }}
 
       - name: Post patch coverage to the PR
-        uses: sjktools/repoutils/.github/actions/post-patch-coverage@v0.6.0
+        uses: sjktools/repoutils/.github/actions/post-patch-coverage@v0.6.1
 
   # Posts the coverage job's figures as two commit statuses, always success:
   # coverage/project, with the change from the PR's base (or on master, the
@@ -325,7 +325,7 @@ jobs:
           ref: ${{ github.event.pull_request.base.sha || github.sha }}
 
       - name: Post coverage as commit statuses
-        uses: sjktools/repoutils/.github/actions/post-coverage-status@v0.6.0
+        uses: sjktools/repoutils/.github/actions/post-coverage-status@v0.6.1
 
   # Runs exolot on its own code, for information only: --exit-zero, so its
   # findings never fail the job (only a failed analysis does). It reports them
@@ -397,7 +397,7 @@ jobs:
       # Keep uv-version and just-version in step with pyproject.toml's [tool.uv]
       # required-version and the justfile's minimum-version (`just check-pins`).
       - name: Set up uv and just
-        uses: sjktools/repoutils/.github/actions/setup-uv-just@v0.6.0
+        uses: sjktools/repoutils/.github/actions/setup-uv-just@v0.6.1
         with:
           uv-version: "0.13.7"
           just-version: "1.58.0"
@@ -433,7 +433,7 @@ jobs:
 
     steps:
       - name: List long files
-        uses: sjktools/repoutils/.github/actions/long-files@v0.6.0
+        uses: sjktools/repoutils/.github/actions/long-files@v0.6.1
 
       # GitHub's API doesn't serve step summaries, so each step that writes one
       # copies it to step-summaries/ for this artifact (see AGENTS.md).
@@ -463,7 +463,7 @@ jobs:
 
     steps:
       - name: List added strings
-        uses: sjktools/repoutils/.github/actions/added-strings@v0.6.0
+        uses: sjktools/repoutils/.github/actions/added-strings@v0.6.1
 
       # GitHub's API doesn't serve step summaries, so each step that writes one
       # copies it to step-summaries/ for this artifact (see AGENTS.md).
@@ -490,7 +490,7 @@ jobs:
       contents: read
     steps:
       - name: Round-trip made-up secrets through secrets export
-        uses: sjktools/repoutils/.github/actions/export-secrets-test@v0.6.0
+        uses: sjktools/repoutils/.github/actions/export-secrets-test@v0.6.1
         with:
           export-key: ${{ vars.SECRETS_EXPORT_KEY }}
           require-key: ${{ github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]') }}
@@ -533,7 +533,7 @@ jobs:
       # commit as the artifact dependabot-fix.
       - name: Re-lock and sync dependency minimums
         id: fix
-        uses: sjktools/repoutils/.github/actions/dependabot-fix@v0.6.0
+        uses: sjktools/repoutils/.github/actions/dependabot-fix@v0.6.1
 
   # A fresh runner that runs no code from the Dependabot branch: it checks out
   # the PR head, fetches the bundled commit onto it, checks it changes only
@@ -564,7 +564,7 @@ jobs:
       # meant to change: one commit on the PR head, touching nothing but
       # pyproject.toml and uv.lock.
       - name: Push the fix
-        uses: sjktools/repoutils/.github/actions/push-bundle@v0.6.0
+        uses: sjktools/repoutils/.github/actions/push-bundle@v0.6.1
         with:
           token: ${{ secrets.DEPENDABOT_FIX_TOKEN }}
           artifact: dependabot-fix
@@ -602,6 +602,6 @@ jobs:
       # Runs repoutils from the action's own commit with the runner's python3,
       # installing nothing, so nothing from a cache runs alongside the deploy key.
       - name: Tag and release the version
-        uses: sjktools/repoutils/.github/actions/release-tag@v0.6.0
+        uses: sjktools/repoutils/.github/actions/release-tag@v0.6.1
         with:
           deploy-key: ${{ secrets.RELEASE_DEPLOY_KEY }}

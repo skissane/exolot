@@ -227,6 +227,14 @@ check-justfile:
 check-workflows:
     uv run repoutils check-workflows
 
+# Check that .github/dependabot.yml has the standard updates, with their labels and ignores
+check-dependabot:
+    uv run repoutils check-dependabot
+
+# Check that pyproject.toml enables and configures repoutils' hatchling build hooks
+check-build-hooks:
+    uv run repoutils check-build-hooks
+
 # Check `secrets export` round-trips made-up secrets through age (on the PATH), also encrypting to the GitHub key given as USER/SHA256:FINGERPRINT
 secrets-export-test $SECRETS_EXPORT_KEY='':
     {{ repoutils }} secrets export --self-test ${SECRETS_EXPORT_KEY:+--github-key "$SECRETS_EXPORT_KEY"}
@@ -259,11 +267,21 @@ inspect-secrets *args:
 export-secrets *args:
     uv run repoutils secrets export-remote {{ args }}
 
+# Report whether a pinned GitHub release has a newer release past its cooldown (not in check, as a new release would fail unrelated PRs)
+[positional-arguments]
+github-releases-check *args:
+    {{ repoutils }} github-releases check "$@"
+
+# Pin the newest release past its cooldown of each pinned GitHub release that has one (--pr: on a new branch, in a new PR, as bump-github-releases.yml does)
+[positional-arguments]
+github-releases-bump *args:
+    {{ repoutils }} github-releases bump "$@"
+
 # Leaves out `just pyright`, a second-opinion type checker that CI deliberately
 # doesn't run (yet), as listed in pyproject.toml's [tool.repoutils.justfile].
 
 # Run all checks, without fixing anything or running tests
-check: lint fmt-check just-fmt-check mypy lint-workflows actions-lock-check whitespace-check sentence-per-line-check links-check doubled-spaces-check prose-check check-pins check-checkout-credentials secrets-workflows-check variables-workflows-check check-justfile lock-platforms-check requirements-check blame-ignore-revs-check check-workflows
+check: lint fmt-check just-fmt-check mypy lint-workflows actions-lock-check whitespace-check sentence-per-line-check links-check doubled-spaces-check prose-check check-pins check-checkout-credentials secrets-workflows-check variables-workflows-check check-justfile lock-platforms-check requirements-check blame-ignore-revs-check check-workflows check-dependabot check-build-hooks
 
 # Formatting first fixes the long lines it can, so lint-fix stops only on
 # findings that need a hand edit.
