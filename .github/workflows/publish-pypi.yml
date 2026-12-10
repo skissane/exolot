@@ -16,7 +16,7 @@ name: Publish
 # patch release numbered by the run's ID, e.g. 0.2.1.dev41908943359, as
 # TestPyPI never accepts the same version twice. It never reaches the PyPI
 # jobs, even on a tag. On a PR from this repo, the owner can start one for the
-# PR's branch by commenting just "/testpypi" (testpypi-comment.yml).
+# PR's branch by commenting "/testpypi" (testpypi-comment.yml).
 #
 # TestPyPI and PyPI trusted publishing both name this file, so renaming it
 # means updating both trusted publishers.
@@ -32,6 +32,9 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+
+env:
+  PYTHONUNBUFFERED: "1"
 
 jobs:
   # Builds in its own job, without the publish jobs' id-token: write, so the

@@ -31,6 +31,11 @@ ruff itself prints its warnings without failing on them, and gives them only for
 `just doubled-spaces-check` (part of `just check`) fails on doubled spaces between words in `AGENTS.md` and `README.md` prose, and `just doubled-spaces-fix` (part of `just fix`) collapses them.
 `just links-check` (part of `just check`) fails on a relative link in `AGENTS.md` or `README.md` to a file or heading that doesn't exist.
 `just check-workflows` (part of `just check`) fails unless the workflows that repoutils makes standard exist under their standard file names and `name`s and use repoutils' actions for their jobs (see repoutils' `docs/checks.md`).
+It also requires every workflow to set `PYTHONUNBUFFERED: "1"` in a top-level `env` block, so Python steps' output reaches the log as it's printed.
+It requires `ci.yml`'s top-level `concurrency` too, which cancels a PR's earlier CI run when a new commit is pushed, while each `master` commit's run still finishes.
+`just check-dependabot` (part of `just check`) fails unless `.github/dependabot.yml` has repoutils' standard updates, labels, ignores and groups (see repoutils' `docs/dependabot.md`).
+`just check-build-hooks` (part of `just check`) fails unless `pyproject.toml` enables repoutils' `repoutils-readme` and `repoutils-build-info` hatchling build hooks, which the `pypi-publication` feature requires.
+The readme hook makes the package's description from `README.md`, pointing its relative links at the release's tag on GitHub so they work on PyPI.
 A standard workflow or action left out on purpose goes in `pyproject.toml`'s `[tool.repoutils.workflows]`, which exolot doesn't need today.
 `just check-justfile` (part of `just check`) checks that the justfile has repoutils' standard recipes and that `check`, `fix`, `ci` and `patch-coverage` reach the standard ones.
 A recipe or dependency exolot leaves out on purpose goes in `pyproject.toml`'s `[tool.repoutils.justfile]`, which today keeps `pyright` out of `check`.
@@ -89,6 +94,7 @@ That action downloads the `linux-amd64` release binary of the version its `insta
 `gh extension install --pin` isn't used there because it takes only a release tag for a precompiled extension.
 When a repoutils release changes that version, change the `--pin` version in the install command above to match.
 Dependabot bumps the actions weekly with a 7-day cooldown and regenerates the lockfile entries in the same PR.
+Its `actions` group (`group-by: dependency-name`) bumps an action in `/` and `/.github/actions/*` in one PR rather than one per directory.
 It can leave a stale entry behind, failing `actions-lock-check`, and nothing fixes its github-actions PRs automatically, so comment `/autofix` (see below) on such a PR to relock it.
 It bumps the dev dependencies in `uv.lock` weekly too, using its own uv.
 Dependabot's uv can write `uv.lock` in a newer format than the pinned uv, churning lines unrelated to the bump.
@@ -129,6 +135,7 @@ Each runs one repoutils command from the action's own commit with the runner's `
 - `export-secrets` for that workflow's export jobs and `export-secrets-test` for `ci.yml`'s `secrets-export` job, which install only age.
 - `build-dist` and `prepare-publish` for the publish workflow and `attestations.yml`, and `install-gh-actions-lock` (see above).
 - `setup-uv-just`, which installs uv and just (see above) and optionally runs `just sync`.
+- `dependabot-merge` for the Dependabot merge workflow (`dependabot-merge.yml`).
 
 `post-comment` and `autofix-start` read `comment-prefix` from `pyproject.toml`, so their jobs check out that file first unless the job already has a checkout.
 `just check-pins` checks that `actions.lock` locks every repoutils action at the commit the locked repoutils package was built from, so the actions' `@v<version>` and `uv.lock`'s repoutils move together.
@@ -162,7 +169,7 @@ Keep each added suppression that's actually needed, with no reply or explanation
 
 ## `/autofix`
 
-A PR comment that is just `/autofix` from the repository's owner (or a member, were it an organization's repository) runs `just fix` on the PR's branch and pushes the result with the `AUTOFIX_TOKEN` secret.
+A PR comment that is `/autofix` (optionally followed by a `---` footer) from the repository's owner (or a member, were it an organization's repository) runs `just fix` on the PR's branch and pushes the result with the `AUTOFIX_TOKEN` secret.
 It works only on an open PR from this repository.
 `autofix-comment.yml` dispatches `fix.yml` (PR Fixes) on the PR's branch.
 `fix.yml` merges the base branch in, runs `just fix` with no secrets and a read-only `GITHUB_TOKEN`, and uploads its commits as a Git bundle.
@@ -200,13 +207,19 @@ It publishes the same files to PyPI only once Simon approves the `pypi` environm
 `repoutils github-releases bump` writes that file (configured in `pyproject.toml`'s `[tool.repoutils.github-releases.sonarlint-vscode]`), so don't edit it by hand.
 The Bump GitHub releases workflow (`bump-github-releases.yml`) runs it daily on `master` and opens a PR with `GH_ACTIONS_TOKEN` when sonarlint-vscode has a newer release at least 7 days old.
 It takes the digests from GitHub's releases API without downloading anything, so check that PR's `integration` job (which isn't required) before merging it, and cut a release after.
-`just upstream-check` reports whether there's a newer release.
+`just github-releases-check` reports whether there's a newer release.
 It isn't part of `just check`, as a new release would then fail unrelated PRs.
 `GH_ACTIONS_TOKEN` and `RELEASE_DEPLOY_KEY` live in the `release` environment, which only `master` can deploy to, so a workflow run from any other branch can't read them.
 `bump-uv.yml` splits its work across two jobs so no job runs the new uv alongside a write-capable token.
 Its `bump` job re-locks `uv.lock` with a read-only `GITHUB_TOKEN` and `enable-cache: false`, and its `push` job runs no uv and opens the PR with `UV_BUMP_TOKEN`.
 `UV_BUMP_TOKEN` is a fine-grained token on this repository with contents, pull requests and workflows write.
 It lives in the `uv-bump` environment, which only `master` can deploy to, kept apart from `release` and `autofix` so each job gets only the token it needs.
+The Dependabot merge workflow (`dependabot-merge.yml`, run by hand from `master`) runs `repoutils dependabot-merge` through repoutils' `dependabot-merge` action.
+It syncs the open Dependabot PRs with `master` and squash-merges them one at a time, skipping any with a conflict, an unresolved review thread or a failed check.
+It stops if a check on `master`'s latest commit fails, and its `dry-run` input merges nothing.
+It uses `DEPENDABOT_MERGE_TOKEN`, a fine-grained token on this repository with contents, pull requests, workflows and actions write.
+That token lives in the `dependabot-merge` environment, which only `master` can deploy to, kept apart from the others as it can merge into `master`.
+A merge made with it starts CI on `master` as any other merge does.
 The Inspect Secrets workflow (`inspect-secrets.yml`, run by hand from `master`) runs `repoutils secrets inspect` on each secret `[tool.repoutils.secrets]` lists.
 It reports each GitHub token's type, owner and expiry (never its value) in its job summary, and fails when a token expires within 14 days or GitHub rejects it.
 Each job runs repoutils' `inspect-secrets` action, which uploads the job's step summary as `step-summaries-<job>-<environment>`.

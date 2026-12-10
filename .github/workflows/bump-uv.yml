@@ -19,6 +19,9 @@ concurrency:
 
 permissions: {}
 
+env:
+  PYTHONUNBUFFERED: "1"
+
 jobs:
   bump:
     if: github.ref == 'refs/heads/master'

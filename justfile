@@ -22,10 +22,6 @@ default:
 lock-check:
     uv lock --check
 
-# Update uv.lock to match pyproject.toml
-lock:
-    uv lock
-
 # Sync dependencies (including dev group)
 sync:
     uv sync --group dev
@@ -66,19 +62,6 @@ coverage-status-post *args:
 [positional-arguments]
 wait-for-base-coverage *args:
     {{ repoutils }} wait-for-base-coverage "$@"
-
-# Re-lock a Dependabot branch's uv.lock with this uv, from the merge base's uv.lock, upgrading only the packages Dependabot bumped (argument: the PR's base branch, already fetched, e.g. origin/master)
-dependabot-relock base:
-    {{ repoutils }} dependabot-relock {{ quote(base) }}
-
-# Report whether sonarlint-vscode has a release past its cooldown that's newer than upstream.toml's current one (not in check, as a new release would fail unrelated PRs)
-upstream-check:
-    uv run repoutils github-releases check
-
-# Pin sonarlint-vscode's newest release past its cooldown in upstream.toml, if it's newer than the current one (--pr: on a new branch, in a new PR, as bump-github-releases.yml does)
-[positional-arguments]
-upstream-bump *args:
-    {{ repoutils }} github-releases bump "$@"
 
 # These two report on the working tree they're run in ([no-cd]), so CI can run
 # this justfile, from the PR's base, on a checkout of the PR's head beside it.
@@ -203,7 +186,7 @@ blame-ignore-revs-check target=env("BLAME_IGNORE_REVS_TARGET", "HEAD"):
 check-pins:
     uv run repoutils check-pins
 
-# Update outdated action version references in Markdown files to match uv.lock
+# Update outdated action version references in Markdown files and local composite actions
 pins-fix:
     uv run repoutils check-pins --fix
 
@@ -251,21 +234,25 @@ requirements-check:
 requirements-fix:
     {{ repoutils }} requirements-min-versions fix
 
-# Check the GitHub settings pyproject.toml declares (labels, repository and security settings, rulesets, environments, secrets, deploy keys); needs an admin token, so CI doesn't run it
+# Check the GitHub settings that pyproject.toml declares (labels, rulesets, environments, ...); needs an admin token, so CI doesn't run it
+[positional-arguments]
 github-settings-check *args:
-    uv run repoutils github-settings check {{ args }}
+    {{ repoutils }} github-settings check "$@"
 
-# Apply the GitHub settings pyproject.toml declares, creating what's missing; needs an admin token
+# Apply the GitHub settings that pyproject.toml declares, creating what's missing; needs an admin token
+[positional-arguments]
 github-settings-ensure *args:
-    uv run repoutils github-settings ensure {{ args }}
+    {{ repoutils }} github-settings ensure "$@"
 
-# Run the Inspect Secrets workflow on master and print what it found about each secret (token types, owners, expiry); needs a token with Actions write access
+# Run the Inspect Secrets workflow on the default branch and print what it found about each secret (token types, owners, expiry); needs a token with Actions write access
+[positional-arguments]
 inspect-secrets *args:
-    uv run repoutils secrets inspect-remote {{ args }}
+    {{ repoutils }} secrets inspect-remote "$@"
 
-# Run the Export Secrets workflow on master, decrypt its export with your SSH key, print it and delete the artifacts; needs a token with Actions write access
+# Run the Export Secrets workflow on the default branch, decrypt its export with your SSH key, print it and delete the artifacts; needs a token with Actions write access
+[positional-arguments]
 export-secrets *args:
-    uv run repoutils secrets export-remote {{ args }}
+    {{ repoutils }} secrets export-remote "$@"
 
 # Report whether a pinned GitHub release has a newer release past its cooldown (not in check, as a new release would fail unrelated PRs)
 [positional-arguments]
