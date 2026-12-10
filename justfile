@@ -264,11 +264,8 @@ github-releases-check *args:
 github-releases-bump *args:
     {{ repoutils }} github-releases bump "$@"
 
-# Leaves out `just pyright`, a second-opinion type checker that CI deliberately
-# doesn't run (yet), as listed in pyproject.toml's [tool.repoutils.justfile].
-
 # Run all checks, without fixing anything or running tests
-check: lint fmt-check just-fmt-check mypy lint-workflows actions-lock-check whitespace-check sentence-per-line-check links-check doubled-spaces-check prose-check check-pins check-checkout-credentials secrets-workflows-check variables-workflows-check check-justfile lock-platforms-check requirements-check blame-ignore-revs-check check-workflows check-dependabot check-build-hooks
+check: lint fmt-check just-fmt-check mypy pyright lint-workflows actions-lock-check whitespace-check sentence-per-line-check links-check doubled-spaces-check prose-check check-pins check-checkout-credentials secrets-workflows-check variables-workflows-check check-justfile lock-platforms-check requirements-check blame-ignore-revs-check check-workflows check-dependabot check-build-hooks
 
 # Formatting first fixes the long lines it can, so lint-fix stops only on
 # findings that need a hand edit.

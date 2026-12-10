@@ -19,12 +19,10 @@ Whatever `just fix` fixes, `just check` checks.
 All new code (tests included) needs full type annotations.
 Test functions return `-> None`, and pytest's fixtures are `tmp_path: Path`, `monkeypatch: pytest.MonkeyPatch`, `capsys: pytest.CaptureFixture[str]` and `caplog: pytest.LogCaptureFixture`.
 A method that overrides one in a base class needs `@override` (mypy's `explicit-override`, pyright's `reportImplicitOverride`).
-`just pyright` type-checks the same code with pyright in strict mode (`[tool.pyright]`) as a second opinion.
-It isn't part of `just check`, so CI doesn't run it while two type checkers in CI aren't clearly worth it.
-It reports nothing today.
-Running it after changing types is optional and welcome, as it catches some things mypy doesn't.
+`just pyright` (part of `just check`) type-checks the same code with pyright in strict mode (`[tool.pyright]`).
+It's a second opinion, as it catches some things mypy doesn't.
 The `pyright` package bundles pyright itself, and its `nodeenv` dependency downloads nothing when installed (`uv sync` fetches no Node.js).
-Only running `just pyright` on a machine with no `node` on its `PATH` downloads Node.js into `~/.cache/pyright-python/nodeenv` on the first run and reuses it after that.
+Only running `just pyright` (or `just check`) on a machine with no `node` on its `PATH` downloads Node.js into `~/.cache/pyright-python/nodeenv` on the first run and reuses it after that.
 `just lint` (part of `just check`) runs ruff with `--no-cache` and fails on any warning ruff prints (such as an invalid `noqa` directive) as well as on its findings.
 ruff itself prints its warnings without failing on them, and gives them only for files it reparses.
 `just whitespace-check` (part of `just check`) fails on trailing whitespace, a leading blank line or a missing or extra final newline in any Git-tracked text file.
@@ -34,11 +32,12 @@ ruff itself prints its warnings without failing on them, and gives them only for
 It also requires every workflow to set `PYTHONUNBUFFERED: "1"` in a top-level `env` block, so Python steps' output reaches the log as it's printed.
 It requires `ci.yml`'s top-level `concurrency` too, which cancels a PR's earlier CI run when a new commit is pushed, while each `master` commit's run still finishes.
 `just check-dependabot` (part of `just check`) fails unless `.github/dependabot.yml` has repoutils' standard updates, labels, ignores and groups (see repoutils' `docs/dependabot.md`).
-`just check-build-hooks` (part of `just check`) fails unless `pyproject.toml` enables repoutils' `repoutils-readme` and `repoutils-build-info` hatchling build hooks, which the `pypi-publication` feature requires.
+`just check-build-hooks` (part of `just check`) fails unless `pyproject.toml` enables repoutils' hatchling hooks, as the `pypi-publication` feature requires.
+Those are the `repoutils-build-info` build hook and the `repoutils-readme` metadata hook.
 The readme hook makes the package's description from `README.md`, pointing its relative links at the release's tag on GitHub so they work on PyPI.
 A standard workflow or action left out on purpose goes in `pyproject.toml`'s `[tool.repoutils.workflows]`, which exolot doesn't need today.
 `just check-justfile` (part of `just check`) checks that the justfile has repoutils' standard recipes and that `check`, `fix`, `ci` and `patch-coverage` reach the standard ones.
-A recipe or dependency exolot leaves out on purpose goes in `pyproject.toml`'s `[tool.repoutils.justfile]`, which today keeps `pyright` out of `check`.
+A recipe or dependency exolot leaves out on purpose goes in `pyproject.toml`'s `[tool.repoutils.justfile]`, which exolot doesn't need today.
 Every `just` run first runs `repoutils git-config-setup` to point the checkout's `blame.ignoreRevsFile` at `.git-blame-ignore-revs`, so `git blame` skips the commits listed there (none yet).
 `just blame-ignore-revs-check` (part of `just check`) fails unless each entry is a full hash of a commit in the history of `$BLAME_IGNORE_REVS_TARGET` (or of `HEAD` when unset).
 On PRs, CI sets that variable to the base branch because a PR's own commits are lost when it's squash-merged.
@@ -95,6 +94,7 @@ That action downloads the `linux-amd64` release binary of the version its `insta
 When a repoutils release changes that version, change the `--pin` version in the install command above to match.
 Dependabot bumps the actions weekly with a 7-day cooldown and regenerates the lockfile entries in the same PR.
 Its `actions` group (`group-by: dependency-name`) bumps an action in `/` and `/.github/actions/*` in one PR rather than one per directory.
+Dependabot still splits a bump whose directories have incompatible constraints.
 It can leave a stale entry behind, failing `actions-lock-check`, and nothing fixes its github-actions PRs automatically, so comment `/autofix` (see below) on such a PR to relock it.
 It bumps the dev dependencies in `uv.lock` weekly too, using its own uv.
 Dependabot's uv can write `uv.lock` in a newer format than the pinned uv, churning lines unrelated to the bump.
@@ -169,7 +169,8 @@ Keep each added suppression that's actually needed, with no reply or explanation
 
 ## `/autofix`
 
-A PR comment that is `/autofix` (optionally followed by a `---` footer) from the repository's owner (or a member, were it an organization's repository) runs `just fix` on the PR's branch and pushes the result with the `AUTOFIX_TOKEN` secret.
+A PR comment that is `/autofix` from the repository's owner (or a member, were it an organization's repository) runs `just fix` on the PR's branch and pushes the result with the `AUTOFIX_TOKEN` secret.
+A `---` footer may follow the command.
 It works only on an open PR from this repository.
 `autofix-comment.yml` dispatches `fix.yml` (PR Fixes) on the PR's branch.
 `fix.yml` merges the base branch in, runs `just fix` with no secrets and a read-only `GITHUB_TOKEN`, and uploads its commits as a Git bundle.
@@ -219,7 +220,8 @@ It syncs the open Dependabot PRs with `master` and squash-merges them one at a t
 It stops if a check on `master`'s latest commit fails, and its `dry-run` input merges nothing.
 It uses `DEPENDABOT_MERGE_TOKEN`, a fine-grained token on this repository with contents, pull requests, workflows and actions write.
 That token lives in the `dependabot-merge` environment, which only `master` can deploy to, kept apart from the others as it can merge into `master`.
-A merge made with it starts CI on `master` as any other merge does.
+It isn't the `GITHUB_TOKEN`, which can't get workflows write.
+A merge made with the `GITHUB_TOKEN` would also start no CI (nor a release) on `master`.
 The Inspect Secrets workflow (`inspect-secrets.yml`, run by hand from `master`) runs `repoutils secrets inspect` on each secret `[tool.repoutils.secrets]` lists.
 It reports each GitHub token's type, owner and expiry (never its value) in its job summary, and fails when a token expires within 14 days or GitHub rejects it.
 Each job runs repoutils' `inspect-secrets` action, which uploads the job's step summary as `step-summaries-<job>-<environment>`.

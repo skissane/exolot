@@ -74,11 +74,6 @@ default-branch = "master"
 # justfile recipes `just check-justfile` asks for.
 features = ["pypi-publication"]
 
-# The standard justfile recipes and dependencies exolot leaves out on purpose.
-# `check` leaves out `pyright` (see AGENTS.md).
-[tool.repoutils.justfile]
-omit-dependencies = { check = ["pyright"] }
-
 # The platforms uv.lock may have wheels for, matching [tool.uv] environments.
 # "os" allows any arch, and "os:arch" one; "linux" matches manylinux and musllinux.
 [tool.repoutils.lock-platforms]
