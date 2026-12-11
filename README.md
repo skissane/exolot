@@ -283,7 +283,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: exolot
-      - uses: sjktools/repoutils/.github/actions/post-comment@v0.6.2
+      - uses: sjktools/repoutils/.github/actions/post-comment@v0.6.3
         with:
           pr: ${{ github.event.pull_request.number }}
           body: exolot.md
