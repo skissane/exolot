@@ -2,7 +2,14 @@
 # so a comment or change of layout here doesn't last.
 
 repo = "SonarSource/sonarlint-vscode"
-current = "6.4.0+91328"
+current = "6.5.0+91377"
+
+[releases."6.5.0+91377"]
+"sonarlint-vscode-6.5.0.vsix" = "sha256:5519854b57419dbdac1a3674021739ba35db64faee2ecce6b52d7767147ffe79"
+"sonarlint-vscode-darwin-arm64-6.5.0.vsix" = "sha256:066951d58e53289ee77950b6d837b0838e90df098738051552fa531ae656f770"
+"sonarlint-vscode-darwin-x64-6.5.0.vsix" = "sha256:f7d739e8a00e281f056b47b9ad8a8fa27c02035408d79b2bc36b29e2bc946d5c"
+"sonarlint-vscode-linux-x64-6.5.0.vsix" = "sha256:23cba9542be2749178c1b0176fc6ad9a55eae65f2e072f6b9c3f2790956d37d8"
+"sonarlint-vscode-win32-x64-6.5.0.vsix" = "sha256:d2072adda361e88fb1cde0d3bcbcadc6309a48d0b4ffb2e0af911d79e77f5eb6"
 
 [releases."6.4.0+91328"]
 "sonarlint-vscode-6.4.0.vsix" = "sha256:d04e656ece5a9470f75cd9c0316b0d6a933f9c0ab27460865a6cc8435c1d2127"
