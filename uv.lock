@@ -212,15 +212,15 @@ repoutils = [
 dev = [
     { name = "coverage", specifier = ">=7.18.0" },
     { name = "diff-cover", specifier = ">=12.0.0" },
-    { name = "jactionlint", specifier = ">=2.7.1" },
+    { name = "jactionlint", specifier = ">=2.7.2" },
     { name = "jsonschema", specifier = ">=4.26.0" },
     { name = "mypy", specifier = ">=2.4.1" },
     { name = "pyright", specifier = ">=1.1.414" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
-    { name = "pytest-xdist", specifier = ">=3.8.0" },
+    { name = "pytest-xdist", specifier = ">=3.9.0" },
     { name = "repoutils", specifier = ">=0.6.4" },
-    { name = "ruff", specifier = ">=0.17.6" },
+    { name = "ruff", specifier = ">=0.17.7" },
     { name = "types-jsonschema", specifier = ">=4.26.0.20261006" },
 ]
 repoutils = [{ name = "repoutils", specifier = ">=0.6.4" }]
