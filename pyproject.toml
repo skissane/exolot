@@ -48,6 +48,7 @@ dev = [
     "jactionlint>=2.7.2",
     "jsonschema>=4.26.0",
     "mypy>=2.4.1",
+    "pylint>=4.2.1",
     "pyright>=1.1.414",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
@@ -64,7 +65,7 @@ and there's no need to suppress them with a rules file, `NOSONAR` or `noqa`. \
 See [AGENTS.md](https://github.com/skissane/exolot/blob/master/AGENTS.md) for more.
 """
 
-# Settings for repoutils' commands (see AGENTS.md). The comment prefix keeps
+# Settings for repoutils' commands (see docs/development/ci.md). The comment prefix keeps
 # the markers the PR comments had before repoutils, e.g.
 # <!-- exolot-patch-coverage -->, so they're still found and edited.
 [tool.repoutils]
@@ -156,7 +157,7 @@ environments.dependabot-merge = ["DEPENDABOT_MERGE_TOKEN"]
 actions = ["SECRETS_EXPORT_KEY"]
 
 # The GitHub settings below are what `just github-settings-check` checks and
-# `just github-settings-ensure` applies (see AGENTS.md's Releases section).
+# `just github-settings-ensure` applies (see docs/development/releases.md).
 # Both need a token with administration access, which CI doesn't have.
 
 # The repository settings `repoutils repo-settings` checks or changes.
