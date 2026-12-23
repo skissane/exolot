@@ -23,7 +23,7 @@ exolot = "exolot.cli:main"
 [build-system]
 # repoutils provides the build hook below. uv.lock doesn't lock build
 # requirements, so it's pinned here by version.
-requires = ["hatchling", "repoutils==0.6.5"]
+requires = ["hatchling", "repoutils==0.6.6"]
 build-backend = "hatchling.build"
 
 # Records the commit a build comes from in the sdist and the wheel, for
@@ -40,7 +40,7 @@ file = "src/exolot/build_info.json"
 # Repository checks and CI helpers (see AGENTS.md). Its own group, so CI jobs
 # that hold a write-capable token can install it alone, hash-checked against
 # uv.lock, with `uv run --only-group repoutils`.
-repoutils = ["repoutils>=0.6.5"]
+repoutils = ["repoutils>=0.6.6"]
 dev = [
     { include-group = "repoutils" },
     "coverage>=7.18.0",
@@ -379,6 +379,11 @@ description = "Further information is requested"
 name = "dependencies"
 color = "0366d6"
 description = "Dependabot's dependency updates"
+
+[[tool.repoutils.labels]]
+name = "upgrade:repoutils"
+color = "ededed"
+description = "Changes the next upgrade of repoutils needs"
 
 # Refuse uv versions older than CI's, which may resolve or write uv.lock differently.
 # Keep in step with the setup-uv `version` in .github/workflows.

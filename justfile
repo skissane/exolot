@@ -9,10 +9,11 @@ set minimum-version := '1.58.0'
 repoutils := "uv run --project " + quote(justfile_directory()) + " --only-group repoutils repoutils"
 
 # Dummy assignment, so every recipe run sets up the repo's local Git config
-# (see `repoutils git-config-setup`), e.g. blame.ignoreRevsFile for
-# .git-blame-ignore-revs. `eager` makes just evaluate it even though nothing
-# uses it, whether or not `set lazy` is on (casey/just#3759).
-eager _ := shell(repoutils + ' git-config-setup')
+# (see `repoutils git-config-setup`). `eager` makes just evaluate it even though
+# nothing uses it, whether or not `set lazy` is on (casey/just#3759). It runs
+# before any recipe, so its `uv run` must not update a stale uv.lock (`--frozen`
+# and `--no-project` stop it), which `just lock-check` would then miss.
+eager _ := shell('uv run --frozen --only-group repoutils repoutils git-config-setup')
 
 # List available recipes
 default:
@@ -222,6 +223,14 @@ check-dependabot:
 check-build-hooks:
     uv run repoutils check-build-hooks
 
+# Check that pyproject.toml has a repoutils dependency group, holding only repoutils, that dev includes
+check-repoutils-group:
+    uv run repoutils check-repoutils-group
+
+# Check that pyproject.toml defines the labels that a repoutils project needs
+check-labels:
+    uv run repoutils check-labels
+
 # Check that AGENTS.md is no larger than the 32 KiB that Codex reads
 check-agents-md:
     uv run repoutils check-agents-md
@@ -273,7 +282,7 @@ github-releases-bump *args:
     {{ repoutils }} github-releases bump "$@"
 
 # Run all checks, without fixing anything or running tests
-check: lint fmt-check just-fmt-check mypy pyright duplicate-code-check lint-workflows actions-lock-check whitespace-check sentence-per-line-check links-check doubled-spaces-check prose-check check-pins check-checkout-credentials secrets-workflows-check variables-workflows-check check-justfile lock-platforms-check requirements-check blame-ignore-revs-check check-workflows check-dependabot check-build-hooks check-agents-md
+check: lint fmt-check just-fmt-check mypy pyright duplicate-code-check lint-workflows actions-lock-check whitespace-check sentence-per-line-check links-check doubled-spaces-check prose-check check-pins check-checkout-credentials secrets-workflows-check variables-workflows-check check-justfile lock-platforms-check requirements-check blame-ignore-revs-check check-workflows check-dependabot check-build-hooks check-repoutils-group check-labels check-agents-md
 
 # Formatting first fixes the long lines it can, so lint-fix stops only on
 # findings that need a hand edit.

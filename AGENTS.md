@@ -120,6 +120,7 @@ When you file an issue, give it one `type:` and one `priority:` label, a `size:`
 
 `question` is for issues that ask something rather than report or request something.
 `dependencies` marks Dependabot's PRs, which also get `type:maintenance` (`.github/dependabot.yml` sets both).
+`upgrade:repoutils` marks issues listing changes that the next repoutils upgrade needs, which repoutils' bump PRs close.
 Close duplicates and things that won't be done with GitHub's "duplicate" and "not planned" close reasons (there are no labels for them).
 
 An open issue with no `priority:` label is untriaged (`is:open -label:priority:p0 -label:priority:p1 -label:priority:p2 -label:priority:p3`).
