@@ -13,6 +13,8 @@ on:
           - minor
           - major
 
+permissions: {}
+
 env:
   PYTHONUNBUFFERED: "1"
 
@@ -25,12 +27,13 @@ jobs:
     # GH_ACTIONS_TOKEN does the writing.
     permissions:
       contents: read
+    timeout-minutes: 10
 
     steps:
       # Runs repoutils from this commit with the runner's python3, installing
       # nothing, so nothing from a cache runs alongside GH_ACTIONS_TOKEN.
       - name: Open the version bump pull request
-        uses: sjktools/repoutils/.github/actions/bump-version@v0.6.4
+        uses: sjktools/repoutils/.github/actions/bump-version@v0.6.5
         with:
           bump: ${{ inputs.bump }}
           token: ${{ secrets.GH_ACTIONS_TOKEN }}

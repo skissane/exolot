@@ -77,7 +77,7 @@ runs:
     # .exolot.toml. --annotations also prints the findings on stderr, which
     # the runner shows as annotations on the PR's diff (changed lines first,
     # as GitHub shows only 10 per type). The trap keeps the job summary for
-    # the job's step-summaries artifact (see exolot's AGENTS.md).
+    # the job's step-summaries artifact (see exolot's docs/development/ci.md).
     - name: Analyze
       shell: bash
       env:

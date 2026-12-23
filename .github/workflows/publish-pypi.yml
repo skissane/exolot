@@ -33,6 +33,16 @@ on:
       - 'v*'
   workflow_dispatch:
 
+# Runs for the same tag or branch wait for each other. None is cancelled, as a
+# cancelled publish can leave a release half done, and queue: max keeps every
+# waiting run, as each publishes its own version.
+concurrency:
+  group: publish-pypi.yml-${{ github.ref }}
+  cancel-in-progress: false
+  queue: max
+
+permissions: {}
+
 env:
   PYTHONUNBUFFERED: "1"
 
@@ -43,6 +53,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    timeout-minutes: 15
     outputs:
       version: ${{ steps.build.outputs.version }}
 
@@ -60,7 +71,7 @@ jobs:
       # rather than re-running all jobs.
       - name: Build distributions
         id: build
-        uses: sjktools/repoutils/.github/actions/build-dist@v0.6.4
+        uses: sjktools/repoutils/.github/actions/build-dist@v0.6.5
         # Keep in step with pyproject.toml's [tool.uv] required-version, which
         # `just check-pins` checks.
         with:
@@ -77,6 +88,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    timeout-minutes: 15
 
     steps:
       - uses: actions/checkout@v7.0.1
@@ -86,7 +98,7 @@ jobs:
       # Installs uv and just, downloads dist/, attests it and checks every
       # file has an attestation, with this workflow's identity.
       - name: Prepare publish
-        uses: sjktools/repoutils/.github/actions/prepare-publish@v0.6.4
+        uses: sjktools/repoutils/.github/actions/prepare-publish@v0.6.5
         # Keep in step with pyproject.toml's [tool.uv] required-version and
         # the justfile's minimum-version, which `just check-pins` checks.
         with:
@@ -107,6 +119,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v7.0.1
@@ -117,7 +130,7 @@ jobs:
       # Keep uv-version and just-version in step with pyproject.toml's [tool.uv]
       # required-version and the justfile's minimum-version (`just check-pins`).
       - name: Set up uv and just
-        uses: sjktools/repoutils/.github/actions/setup-uv-just@v0.6.4
+        uses: sjktools/repoutils/.github/actions/setup-uv-just@v0.6.5
         with:
           uv-version: "0.13.7"
           just-version: "1.58.0"
@@ -141,6 +154,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    timeout-minutes: 15
 
     steps:
       - uses: actions/checkout@v7.0.1
@@ -150,7 +164,7 @@ jobs:
       # Installs uv and just, downloads dist/, attests it and checks every
       # file has an attestation, with this workflow's identity.
       - name: Prepare publish
-        uses: sjktools/repoutils/.github/actions/prepare-publish@v0.6.4
+        uses: sjktools/repoutils/.github/actions/prepare-publish@v0.6.5
         # Keep in step with pyproject.toml's [tool.uv] required-version and
         # the justfile's minimum-version, which `just check-pins` checks.
         with:
@@ -168,6 +182,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v7.0.1
@@ -178,7 +193,7 @@ jobs:
       # Keep uv-version and just-version in step with pyproject.toml's [tool.uv]
       # required-version and the justfile's minimum-version (`just check-pins`).
       - name: Set up uv and just
-        uses: sjktools/repoutils/.github/actions/setup-uv-just@v0.6.4
+        uses: sjktools/repoutils/.github/actions/setup-uv-just@v0.6.5
         with:
           uv-version: "0.13.7"
           just-version: "1.58.0"

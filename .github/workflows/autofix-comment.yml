@@ -22,12 +22,31 @@ name: PR Fixes on comment
 # fix.yml does. The retry job then has fix-push.yml push it, and starts PR
 # Fixes again on the new head.
 on:
+  # Only an owner's or member's comment does anything, and nothing here runs
+  # the pull request's code with a token that can write.
+  # jactionlint ignore=dangerous-triggers
   issue_comment:
     types: [created]
 
 # fix-push.yml reads the pull request's number from this name, so keep the two
 # in step. Every comment, on an issue too, starts a run, whose jobs skip it.
 run-name: "Comment on #${{ github.event.issue.number }}"
+
+# An /autofix waits for the PR's running one rather than racing it to push,
+# and queue: max keeps every waiting one. The group uses the dispatch job's
+# pre-filter, so other comments get a unique group and never wait. An owner's
+# or member's comment that only mentions /autofix still joins the queue, and
+# does nothing when its turn comes.
+concurrency:
+  group: >-
+    ${{ github.event.issue.pull_request &&
+    contains(fromJSON('["OWNER", "MEMBER"]'), github.event.comment.author_association) &&
+    contains(github.event.comment.body, '/autofix') &&
+    format('autofix-comment.yml-{0}', github.event.issue.number) || github.run_id }}
+  cancel-in-progress: false
+  queue: max
+
+permissions: {}
 
 env:
   PYTHONUNBUFFERED: "1"
@@ -65,7 +84,7 @@ jobs:
 
       - name: Run PR Fixes and push its fixes
         id: autofix
-        uses: sjktools/repoutils/.github/actions/autofix-start@v0.6.4
+        uses: sjktools/repoutils/.github/actions/autofix-start@v0.6.5
         with:
           pr: ${{ github.event.issue.number }}
           comment-id: ${{ github.event.comment.id }}
@@ -88,7 +107,7 @@ jobs:
 
     steps:
       - name: Relock actions.lock
-        uses: sjktools/repoutils/.github/actions/autofix-relock@v0.6.4
+        uses: sjktools/repoutils/.github/actions/autofix-relock@v0.6.5
         with:
           head-sha: ${{ needs.dispatch.outputs.head-sha }}
 
@@ -114,7 +133,7 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Push the relock, then run PR Fixes and push its fixes
-        uses: sjktools/repoutils/.github/actions/autofix-start@v0.6.4
+        uses: sjktools/repoutils/.github/actions/autofix-start@v0.6.5
         with:
           pr: ${{ github.event.issue.number }}
           comment-id: ${{ github.event.comment.id }}
