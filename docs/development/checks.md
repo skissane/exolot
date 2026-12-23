@@ -1,8 +1,9 @@
 # Checks
 
-Each of these recipes is part of `just check`, which CI's `check-and-build` job runs.
+The check recipes here are part of `just check`, which CI's `check-and-build` job runs, and the fix recipes are part of `just fix`.
 See [AGENTS.md](../../AGENTS.md#commands) for `just check`, `just fix`, ruff, mypy and pyright.
 
+`just just-fmt-check` fails unless the `justfile` is formatted as `just --fmt` formats it, and `just just-fmt` (part of `just fix`) formats it.
 `just whitespace-check` fails on trailing whitespace, a leading blank line or a missing or extra final newline in any Git-tracked text file.
 `just doubled-spaces-check` fails on doubled spaces between words in `AGENTS.md`, `README.md` and `docs/**/*.md` prose, and `just doubled-spaces-fix` (part of `just fix`) collapses them.
 `just links-check` fails on a relative link in `AGENTS.md`, `README.md` or `docs/**/*.md` to a file or heading that doesn't exist.

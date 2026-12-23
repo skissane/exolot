@@ -11,13 +11,16 @@ This file, `README.md` and the files in `docs/` are written one sentence per lin
 
 Read the document for a topic before you change what it describes.
 
-- [Checks](docs/development/checks.md) describes each recipe that `just check` runs.
+- [Checks](docs/development/checks.md) describes the recipes that `just check` runs, other than ruff, mypy and pyright (see [Commands](#commands)) and the pin, lock and secrets checks (in CI and workflows).
   Read it when a check fails, or before you add or change one.
 - [CI and workflows](docs/development/ci.md) describes `ci.yml`, the tool pins, `actions.lock`, repoutils' composite actions, the coverage and report jobs, and step summaries.
   Read it before you change a workflow or a composite action in `.github/`.
 - [Dependency updates](docs/development/dependencies.md) describes the Dependabot jobs, Bump uv and `dependabot-merge.yml`.
+  Read it before you change how dependencies are bumped, or when a Dependabot or Bump uv PR fails.
 - [Comment commands](docs/development/comment-commands.md) describes `/autofix` and the workflows behind it.
+  Read it before you use `/autofix` or change its workflows.
 - [Releases and GitHub settings](docs/development/releases.md) describes how a release is tagged and published, the upstream VSIX pins, the secrets and their environments, and the repository's settings.
+  Read it before you cut a release, or change a secret, an environment or a setting on GitHub.
 
 Codex loads at most 32 KiB of instructions, so `just check-agents-md` (part of `just check`) fails if this file is larger.
 Keep it under 16 KiB, to leave room for growth, and put detail that only some changes need in a topic document, linked from the list above with a note on when to read it.

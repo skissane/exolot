@@ -1,6 +1,8 @@
 # CI and workflows
 
-CI (`.github/workflows/ci.yml`) calls the `justfile`'s recipes rather than running commands inline, so `just ci` runs what CI runs (other than the `integration` job).
+CI (`.github/workflows/ci.yml`) calls the `justfile`'s recipes rather than running commands inline.
+`just ci` runs the checks, coverage, build and smoke test on one Python version and OS.
+It leaves out the test matrix and the `integration`, `self-analysis`, report, `secrets-export` and Dependabot jobs.
 
 ## Coverage
 
@@ -74,6 +76,7 @@ Each runs one repoutils command from the action's own commit with the runner's `
 - `secrets-environments` for the Inspect Secrets and Export Secrets workflows' `plan` jobs.
 - `export-secrets` for that workflow's export jobs and `export-secrets-test` for `ci.yml`'s `secrets-export` job, which install only age.
 - `build-dist` and `prepare-publish` for the publish workflow and `attestations.yml`, and `install-gh-actions-lock` (see [actions.lock](#actionslock)).
+- `claude-self-test-prompt` for the Claude workflows' self-tests.
 - `setup-uv-just`, which installs uv and just (see [Pins](#pins)) and optionally runs `just sync`.
 - `dependabot-merge` for the Dependabot merge workflow (`dependabot-merge.yml`).
 
