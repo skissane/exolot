@@ -18,10 +18,12 @@ Every workflow must set a top-level `permissions: {}`, so each job gets only the
 `just check-build-hooks` fails unless `pyproject.toml` enables repoutils' hatchling hooks, as the `pypi-publication` feature requires.
 Those are the `repoutils-build-info` build hook and the `repoutils-readme` metadata hook.
 The readme hook makes the package's description from `README.md`, pointing its relative links at the release's tag on GitHub so they work on PyPI.
+`just check-repoutils-group` fails unless `pyproject.toml` has the `repoutils` dependency group and the `dev` group includes it.
+`just check-labels` fails unless `pyproject.toml`'s `[[tool.repoutils.labels]]` defines the labels repoutils needs, such as `upgrade:repoutils`.
 A standard workflow or action left out on purpose goes in `pyproject.toml`'s `[tool.repoutils.workflows]`, which exolot doesn't need today.
 `just check-justfile` checks that the justfile has repoutils' standard recipes and that `check`, `fix`, `ci` and `patch-coverage` reach the standard ones.
 A recipe or dependency exolot leaves out on purpose goes in `pyproject.toml`'s `[tool.repoutils.justfile]`, which exolot doesn't need today.
-Every `just` run first runs `repoutils git-config-setup` to point the checkout's `blame.ignoreRevsFile` at `.git-blame-ignore-revs`, so `git blame` skips the commits listed there (none yet).
+Every `just` run first runs `repoutils git-config-setup` (with `uv run --frozen`, so a stale `uv.lock` is left for `just lock-check` to catch) to point the checkout's `blame.ignoreRevsFile` at `.git-blame-ignore-revs`, so `git blame` skips the commits listed there (none yet).
 `just blame-ignore-revs-check` fails unless each entry is a full hash of a commit in the history of `$BLAME_IGNORE_REVS_TARGET` (or of `HEAD` when unset).
 On PRs, CI sets that variable to the base branch because a PR's own commits are lost when it's squash-merged.
 List a commit there only once it's on `master`.
