@@ -150,6 +150,10 @@ mypy:
 pyright:
     uv run --group dev pyright
 
+# Check the code for copy-pasted blocks with pylint (see pyproject.toml's [tool.repoutils.duplicate-code])
+duplicate-code-check:
+    uv run --group dev repoutils check-duplicate-code
+
 # Lint the GitHub Actions workflows with jactionlint
 lint-workflows:
     uv run --group dev jactionlint
@@ -218,6 +222,10 @@ check-dependabot:
 check-build-hooks:
     uv run repoutils check-build-hooks
 
+# Check that AGENTS.md is no larger than the 32 KiB that Codex reads
+check-agents-md:
+    uv run repoutils check-agents-md
+
 # Check `secrets export` round-trips made-up secrets through age (on the PATH), also encrypting to the GitHub key given as USER/SHA256:FINGERPRINT
 secrets-export-test $SECRETS_EXPORT_KEY='':
     {{ repoutils }} secrets export --self-test ${SECRETS_EXPORT_KEY:+--github-key "$SECRETS_EXPORT_KEY"}
@@ -265,7 +273,7 @@ github-releases-bump *args:
     {{ repoutils }} github-releases bump "$@"
 
 # Run all checks, without fixing anything or running tests
-check: lint fmt-check just-fmt-check mypy pyright lint-workflows actions-lock-check whitespace-check sentence-per-line-check links-check doubled-spaces-check prose-check check-pins check-checkout-credentials secrets-workflows-check variables-workflows-check check-justfile lock-platforms-check requirements-check blame-ignore-revs-check check-workflows check-dependabot check-build-hooks
+check: lint fmt-check just-fmt-check mypy pyright duplicate-code-check lint-workflows actions-lock-check whitespace-check sentence-per-line-check links-check doubled-spaces-check prose-check check-pins check-checkout-credentials secrets-workflows-check variables-workflows-check check-justfile lock-platforms-check requirements-check blame-ignore-revs-check check-workflows check-dependabot check-build-hooks check-agents-md
 
 # Formatting first fixes the long lines it can, so lint-fix stops only on
 # findings that need a hand edit.
