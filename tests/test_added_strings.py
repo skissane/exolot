@@ -85,3 +85,54 @@ def test_type_ignore_matches(line: str) -> None:
 @pytest.mark.parametrize("line", [*(s.format("type: ignore") for s in NOT_COMMENTS), "x = f()  # type: ignored here"])
 def test_type_ignore_does_not_match(line: str) -> None:
     assert not rules()["# type: ignore"].matches(line)
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["if TYPE_CHECKING:", "    if TYPE_CHECKING:", "if typing.TYPE_CHECKING:"],
+)
+def test_type_checking_matches(line: str) -> None:
+    assert rules()["if TYPE_CHECKING:"].matches(line)
+
+
+@pytest.mark.parametrize("line", ['x = "if TYPE_CHECKING:"', "if TYPE_CHECKING_X:", "# if TYPE_CHECKING:"])
+def test_type_checking_does_not_match(line: str) -> None:
+    assert not rules()["if TYPE_CHECKING:"].matches(line)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "if x:  # pragma: no cover",
+        "if x:  #pragma:nocover",
+        "if x:  # PRAGMA NO COVER",
+        "if x:  # pragma: no coverage",
+        "if x:  # noqa: E501 # pragma: no cover",
+    ],
+)
+def test_pragma_no_cover_matches(line: str) -> None:
+    assert rules()["# pragma: no cover"].matches(line)
+
+
+@pytest.mark.parametrize("line", [s.format("pragma: no cover") for s in NOT_COMMENTS])
+def test_pragma_no_cover_does_not_match(line: str) -> None:
+    assert not rules()["# pragma: no cover"].matches(line)
+
+
+@pytest.mark.parametrize("line", ["if x:  # pragma: no branch", "if x:  #pragma:nobranch", "if x:  # PRAGMA NO BRANCH"])
+def test_pragma_no_branch_matches(line: str) -> None:
+    assert rules()["# pragma: no branch"].matches(line)
+
+
+@pytest.mark.parametrize("line", [s.format("pragma: no branch") for s in NOT_COMMENTS])
+def test_pragma_no_branch_does_not_match(line: str) -> None:
+    assert not rules()["# pragma: no branch"].matches(line)
+
+
+def test_mypy_directive_matches() -> None:
+    assert rules()["# mypy:"].matches("# mypy: disable-error-code=misc")
+
+
+@pytest.mark.parametrize("line", ['x = "# mypy: strict"', "x = 1  # mypy: strict", "#mypy: strict"])
+def test_mypy_directive_does_not_match(line: str) -> None:
+    assert not rules()["# mypy:"].matches(line)

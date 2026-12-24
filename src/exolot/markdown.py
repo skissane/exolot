@@ -93,7 +93,7 @@ def changed_findings_sections(
     out += findings_table(new, link_template) if new else ["None."]
     if old:
         out += ["", "<details>", f"<summary>Elsewhere ({len(old)})</summary>", ""]
-        out += findings_table(old, link_template) + ["", "</details>"]
+        out += [*findings_table(old, link_template), "", "</details>"]
     return out
 
 
@@ -141,7 +141,7 @@ def comment(
     elif changed:
         out += changed_findings_sections(findings, link_template)
     else:
-        out += [f"### Findings ({len(findings)})", ""] + findings_table(findings, link_template)
+        out += [f"### Findings ({len(findings)})", "", *findings_table(findings, link_template)]
     return _truncate("\n".join(out) + "\n", run_url)
 
 

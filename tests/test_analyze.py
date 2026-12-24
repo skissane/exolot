@@ -54,27 +54,24 @@ def test_session_raises_when_a_file_is_never_published(tmp_path: Path) -> None:
     a = tmp_path / "a.py"
     a.write_text("SILENT\n")
     server = FakeServer(root=tmp_path, java=Path("java"))
-    with AnalysisSession(server, tmp_path) as session:
-        with pytest.raises(RuntimeError, match="never reported results"):
-            session.analyze([a], settle=0.1, stall=0.5, timeout=10)
+    with AnalysisSession(server, tmp_path) as session, pytest.raises(RuntimeError, match="never reported results"):
+        session.analyze([a], settle=0.1, stall=0.5, timeout=10)
 
 
 def test_session_raises_when_the_server_exits(tmp_path: Path) -> None:
     a = tmp_path / "a.py"
     a.write_text("CRASH\n")
     server = FakeServer(root=tmp_path, java=Path("java"))
-    with AnalysisSession(server, tmp_path) as session:
-        with pytest.raises(RuntimeError, match="exited unexpectedly"):
-            session.analyze([a], settle=0.1, stall=5, timeout=10)
+    with AnalysisSession(server, tmp_path) as session, pytest.raises(RuntimeError, match="exited unexpectedly"):
+        session.analyze([a], settle=0.1, stall=5, timeout=10)
 
 
 def test_session_waits_while_the_server_reports_progress(tmp_path: Path) -> None:
     a = tmp_path / "a.py"
     a.write_text("BUSY\n")
     server = FakeServer(root=tmp_path, java=Path("java"))
-    with AnalysisSession(server, tmp_path) as session:
-        with pytest.raises(TimeoutError):
-            session.analyze([a], settle=0.1, stall=0.1, timeout=1)
+    with AnalysisSession(server, tmp_path) as session, pytest.raises(TimeoutError):
+        session.analyze([a], settle=0.1, stall=0.1, timeout=1)
 
 
 def _analyze_or_kill(
@@ -438,7 +435,7 @@ def _run_statistics(
 ) -> tuple[int, CaptureResult[str]]:
     """Analyze one file per text: each has one fake:S1 issue, plus a fake:S2 issue per "TWO"."""
     monkeypatch.setattr(cli, "ensure_server", lambda *args: FakeServer(root=tmp_path, java=Path("java")))
-    for name, text in zip("abc", texts):
+    for name, text in zip("abc", texts, strict=False):
         (tmp_path / f"{name}.py").write_text(text + "\n")
     status = cli.main(["--statistics", *flags, "--workspace", str(tmp_path), str(tmp_path)])
     return status, capsys.readouterr()

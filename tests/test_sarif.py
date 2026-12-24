@@ -134,7 +134,7 @@ def _run(
     sub = repo / "sub dir"
     sub.mkdir(parents=True)
     (repo / ".git").mkdir()
-    for name, text in zip("abc", texts):
+    for name, text in zip("abc", texts, strict=False):
         (sub / f"{name}.py").write_text(text + "\n")
     monkeypatch.chdir(sub)
     status = cli.main(["--format", "sarif", *flags, "--workspace", str(repo), "."])
