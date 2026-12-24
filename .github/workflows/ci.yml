@@ -24,6 +24,8 @@ jobs:
   # Unit tests on every supported Python version and OS. uv installs the
   # matrix's Python, which overrides .python-version.
   test:
+    needs: dependabot-fix
+    if: ${{ !cancelled() && !(needs.dependabot-fix.result == 'success' && needs.dependabot-fix.outputs.head) }}
     strategy:
       fail-fast: false
       matrix:
@@ -59,9 +61,13 @@ jobs:
   build:
     # Named apart from attestations.yml's build job, as master's ruleset
     # requires this check by name (see pyproject.toml).
+    #
+    # It skips only once dependabot-push has pushed dependabot-fix's commit, so
+    # if that push fails, this job fails on the skipped tests, rather than every
+    # required check passing for a head that nothing tested.
     name: check-and-build
-    needs: test
-    if: ${{ !cancelled() }}
+    needs: [dependabot-push, test]
+    if: ${{ !cancelled() && needs.dependabot-push.result != 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -102,12 +108,9 @@ jobs:
 
       # GH_TOKEN is the job's read-only token, which is all gh actions-lock
       # needs to verify each locked commit against the action's repository.
-      # On a PR, .git-blame-ignore-revs may list only commits already on the
-      # base branch, as the PR's own commits are lost when it's squash-merged.
       - name: Run checks
         env:
           GH_TOKEN: ${{ github.token }}
-          BLAME_IGNORE_REVS_TARGET: ${{ github.base_ref && format('origin/{0}', github.base_ref) || 'HEAD' }}
         run: just check
 
       - name: Build package
@@ -186,20 +189,22 @@ jobs:
   # post-patch-coverage, in a PR comment that compares with the base commit's
   # coverage/project status. Coverage only ever warns, never fails a check.
   coverage:
+    needs: dependabot-fix
+    if: ${{ !cancelled() && !(needs.dependabot-fix.result == 'success' && needs.dependabot-fix.outputs.head) }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
       # For wait-for-base-coverage to read the base commit's check runs and
-      # statuses, and the summary step its coverage/project status.
+      # statuses, and post-patch-coverage its coverage/project status.
       checks: read
       statuses: read
     # The tests, then up to 10 minutes waiting for the base's coverage status.
     timeout-minutes: 45
     outputs:
       # So post-patch-coverage posts the report even if a later step fails.
-      patch-report: ${{ steps.patch-report.outcome }}
+      patch-report: ${{ steps.report.outputs.patch-report }}
       # And so post-coverage-status posts the coverage statuses.
-      coverage-report: ${{ steps.coverage-report.outcome }}
+      coverage-report: ${{ steps.report.outputs.coverage-report }}
 
     steps:
       # Full history so diff-cover can find the merge base with the PR's base branch.
@@ -222,55 +227,12 @@ jobs:
           trap 'mkdir -p "$RUNNER_TEMP/step-summaries" && cp "$GITHUB_STEP_SUMMARY" "$RUNNER_TEMP/step-summaries/coverage.md"' EXIT
           just coverage --cov-report="markdown-append:${GITHUB_STEP_SUMMARY}"
 
-      # The lines a PR changes, or on master the lines the commit changes.
-      - name: Report patch coverage
-        run: just diff-cover "$BASE" --format markdown:patch-coverage.md,json:patch-coverage.json
-        env:
-          BASE: ${{ github.base_ref && format('origin/{0}', github.base_ref) || 'HEAD^' }}
-
-      # For post-coverage-status to post on the commit. Only once the tests
-      # pass, as a failed run's coverage isn't the commit's.
-      - name: Upload coverage reports
-        id: coverage-report
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: coverage-status
-          path: |
-            coverage.xml
-            patch-coverage.json
-          retention-days: 14
-
-      # For post-patch-coverage to post to the PR.
-      - name: Upload patch coverage report
-        id: patch-report
-        if: github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: patch-coverage
-          path: patch-coverage.md
-          retention-days: 14
-
-      # The comparison with the PR's base reads the base commit's
-      # coverage/project status, which the base's own post-coverage-status job
-      # posts, so wait for it (e.g. when this PR was just brought up to date
-      # with master and master's run is still going). It never fails the job,
-      # only warns, and is quick when the base's CI has finished.
-      - name: Wait for the PR base's coverage status
-        if: github.event_name == 'pull_request'
-        run: just wait-for-base-coverage "$GITHUB_REPOSITORY" "$BASE_SHA"
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          GITHUB_TOKEN: ${{ github.token }}
-
-      # The comment post-patch-coverage posts, in the job summary, so it's
-      # there for fork and Dependabot PRs too, which can't post it.
-      - name: Summarise coverage
-        run: |
-          trap 'mkdir -p "$RUNNER_TEMP/step-summaries" && cp "$GITHUB_STEP_SUMMARY" "$RUNNER_TEMP/step-summaries/patch-coverage.md"' EXIT
-          just patch-coverage-post --output "$GITHUB_STEP_SUMMARY" --coverage-report coverage.xml ${BASE_SHA:+--base "$BASE_SHA"}
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          GITHUB_TOKEN: ${{ github.token }}
+      # Patch coverage, the artifacts the posting jobs read, the wait for the
+      # PR base's coverage status, and the patch coverage comment in the job
+      # summary, so it's there for fork and Dependabot PRs too.
+      - name: Report and upload the coverage
+        id: report
+        uses: sjktools/repoutils/.github/actions/coverage-report@v0.6.7
 
       # GitHub's API doesn't serve step summaries, so each step that writes one
       # copies it to step-summaries/ for this artifact (see docs/development/ci.md).
@@ -626,7 +588,9 @@ jobs:
   # so the tag push still starts publish-pypi.yml.
   release:
     needs: [build, integration]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    # !cancelled(), as GitHub would otherwise skip this job for its skipped
+    # ancestors dependabot-fix and dependabot-push.
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.integration.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/master' }}
     runs-on: ubuntu-latest
     environment: release
     permissions:
