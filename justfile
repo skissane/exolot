@@ -161,79 +161,79 @@ lint-workflows:
 
 # Check Git-tracked text files for trailing whitespace and bad newlines
 whitespace-check:
-    uv run repoutils check-whitespace
+    {{ repoutils }} check-whitespace
 
 # Check the Markdown files pyproject.toml lists stay one sentence per line
 sentence-per-line-check:
-    uv run repoutils check-sentence-per-line
+    {{ repoutils }} check-sentence-per-line
 
 # Check relative links in AGENTS.md, README.md and docs/**/*.md point at files and headings that exist
 links-check:
-    uv run repoutils check-links
+    {{ repoutils }} check-links
 
 # Check AGENTS.md and README.md prose for doubled spaces between words
 doubled-spaces-check:
-    uv run repoutils check-doubled-spaces
+    {{ repoutils }} check-doubled-spaces
 
 # Collapse doubled spaces between words in AGENTS.md and README.md prose to one space
 doubled-spaces-fix:
-    uv run repoutils check-doubled-spaces --fix
+    {{ repoutils }} check-doubled-spaces --fix
 
 # Check AGENTS.md and README.md prose for long, clause-heavy sentences, or too many short ones
 prose-check:
-    uv run repoutils check-prose
+    {{ repoutils }} check-prose
 
 # Check that .git-blame-ignore-revs lists only full hashes of commits in the target's history (default: $BLAME_IGNORE_REVS_TARGET, else a PR's base, as a PR's own commits are lost when it's squash-merged, else HEAD)
 blame-ignore-revs-check target="":
-    uv run repoutils check-blame-ignore-revs {{ if target == "" { "" } else { quote(target) } }}
+    {{ repoutils }} check-blame-ignore-revs {{ if target == "" { "" } else { quote(target) } }}
 
 # Check that every workflow and local action installs the uv version pyproject.toml requires and the just version the justfile requires
 check-pins:
-    uv run repoutils check-pins
+    {{ repoutils }} check-pins
 
 # Update outdated action version references in Markdown files and local composite actions
 pins-fix:
-    uv run repoutils check-pins --fix
+    {{ repoutils }} check-pins --fix
 
 # Check that every actions/checkout step sets persist-credentials, so none keeps its token by default
 check-checkout-credentials:
-    uv run repoutils check-checkout-credentials
+    {{ repoutils }} check-checkout-credentials
 
 # Check that the workflows use exactly the secrets pyproject.toml lists
 secrets-workflows-check:
-    uv run repoutils secrets check-workflows
+    {{ repoutils }} secrets check-workflows
 
 # Check that the workflows use exactly the variables pyproject.toml lists
 variables-workflows-check:
-    uv run repoutils variables check-workflows
+    {{ repoutils }} variables check-workflows
 
 # Check that the justfile has the standard recipes, and that check, fix, ci and patch-coverage reach the standard ones
 check-justfile:
-    uv run repoutils check-justfile --just {{ quote(just_executable()) }} --justfile {{ quote(justfile()) }}
+    {{ repoutils }} check-justfile --just {{ quote(just_executable()) }} --justfile {{ quote(justfile()) }}
 
 # Check that the project has the standard GitHub Actions workflows, with their names and the repoutils actions they use
 check-workflows:
-    uv run repoutils check-workflows
+    {{ repoutils }} check-workflows
 
 # Check that .github/dependabot.yml has the standard updates, with their labels and ignores
 check-dependabot:
-    uv run repoutils check-dependabot
+    {{ repoutils }} check-dependabot
 
 # Check that pyproject.toml enables and configures repoutils' hatchling build hooks
 check-build-hooks:
-    uv run repoutils check-build-hooks
+    {{ repoutils }} check-build-hooks
 
 # Check that pyproject.toml has a repoutils dependency group, holding only repoutils, that dev includes
 check-repoutils-group:
-    uv run repoutils check-repoutils-group
+    {{ repoutils }} check-repoutils-group
 
 # Check that pyproject.toml defines the labels that a repoutils project needs
 check-labels:
-    uv run repoutils check-labels
+    {{ repoutils }} check-labels
 
 # Check that AGENTS.md is no larger than the 32 KiB that Codex reads
 check-agents-md:
-    uv run repoutils check-agents-md
+    {{ repoutils }} check-agents-md
 
 # Check `secrets export` round-trips made-up secrets through age (on the PATH), also encrypting to the GitHub key given as USER/SHA256:FINGERPRINT
 secrets-export-test $SECRETS_EXPORT_KEY='':
@@ -241,7 +241,7 @@ secrets-export-test $SECRETS_EXPORT_KEY='':
 
 # Check that uv.lock only has wheels for the platforms pyproject.toml allows
 lock-platforms-check:
-    uv run repoutils check-lock-platforms
+    {{ repoutils }} check-lock-platforms
 
 # Check that dependency minimums in pyproject.toml match uv.lock
 requirements-check:
@@ -297,7 +297,7 @@ actions-lock-check:
 
 # Pin every action the workflows use in .github/workflows/actions.lock, relocking if verification fails (needs gh, logged in, with the github/gh-actions-lock extension)
 actions-lock:
-    uv run repoutils actions-lock
+    {{ repoutils }} actions-lock
 
 # Leaves out CI's integration job (`just integration`), which downloads the language server.
 
