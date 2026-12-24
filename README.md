@@ -295,6 +295,7 @@ The `post` action's inputs are:
 
 - `artifact` and `body`: the artifact to download (`exolot`) and the report's path inside it (`exolot.md`), matching `analyze`'s `artifact` and `report`.
 - `name`: the name in the comment's hidden marker, `<!-- <comment-prefix>-exolot-findings -->` by default, where `comment-prefix` comes from `[tool.repoutils]`.
+  If your job posted with another `name` before, set it to that, so the action still finds and hides those comments.
 - `hide-previous`: `false` to edit the earlier comment rather than post a new one and hide the earlier ones as outdated.
 - `post`: whether to post, by default only on a `pull_request` run for a PR from the same repository that Dependabot didn't open or trigger, as the token is read-only on the others.
 - `pr` and `commit`: the PR's number and the commit the report is for, by default the event's PR and its head.
