@@ -23,7 +23,7 @@ Most jobs install both with repoutils' `setup-uv-just` action, whose `uv-version
 Every other `setup-uv` step sets `version` and every `setup-just` step sets `just-version` to the same pins.
 `.python-version` names an exact Python patch release, while the test matrix overrides it with each minor version.
 The Bump uv workflow (`bump-uv.yml`) runs weekly after Dependabot's uv run and opens a PR bumping uv's minimum, every workflow's pin and `uv.lock` to Dependabot's uv version.
-The Bump just workflow (`bump-just.yml`) runs weekly and opens a PR bumping the `justfile`'s `minimum-version` and every just pin to just's newest minor release, once it's a week old.
+The Bump just workflow (`bump-just.yml`) runs weekly and opens a PR bumping the `justfile`'s `minimum-version` and every just pin to the newest just release with a newer minor or major version, once it's a week old.
 To upgrade either by hand, change the minimum and every workflow's pin together.
 `just check-pins` (part of `just check`) checks both and fails if they differ.
 repoutils' `prepare-publish` action (see [repoutils' actions](#repoutils-actions)) takes the same pins as its `uv-version` and `just-version` inputs, and its `build-dist` action takes the uv pin as its `uv-version`, which `just check-pins` checks too.
