@@ -68,7 +68,7 @@ That command installs only repoutils (hash-checked against `uv.lock`) and doesn'
 repoutils also has composite actions that the workflows use as `uses: sjktools/repoutils/.github/actions/<action>@v<version>`.
 Each runs one repoutils command from the action's own commit with the runner's `python3` and installs nothing, except where noted:
 
-- `autofix-start`, `autofix-relock`, `autofix-check`, `autofix-merge`, `autofix-resolve` and `push-bundle` for `/autofix` (see [Comment commands](comment-commands.md)), and `dependabot-fix` and `push-bundle` for the Dependabot jobs.
+- `autofix-start`, `autofix-relock`, `autofix-check`, `autofix-merge`, `autofix-bundle`, `autofix-resolve`, `push-bundle` and `autofix-report` for `/autofix` (see [Comment commands](comment-commands.md)), and `dependabot-fix` and `push-bundle` for the Dependabot jobs.
 - `post-comment` for `fix-push.yml`'s report and the Claude workflows' self-test reports.
 - `testpypi-dispatch` for `/testpypi`, `bump-version` for the Bump Version workflow and `release-tag` for `ci.yml`'s `release` job.
 - `post-patch-coverage`, `post-coverage-status`, `long-files` and `added-strings` for the `ci.yml` jobs of those names, and `coverage-report` for its `coverage` job, which also runs `just diff-cover` from the dev group that job's `just sync` installed.
@@ -78,7 +78,7 @@ Each runs one repoutils command from the action's own commit with the runner's `
 - `secrets-environments` for the Inspect Secrets and Export Secrets workflows' `plan` jobs.
 - `export-secrets` for that workflow's export jobs and `export-secrets-test` for `ci.yml`'s `secrets-export` job, which install only age.
 - `build-dist` and `prepare-publish` for the publish workflow and `attestations.yml`, and `install-gh-actions-lock` (see [actions.lock](#actionslock)).
-- `claude-code` for the Claude workflows' `claude` and `claude-review` jobs, which installs bubblewrap and socat and runs `anthropics/claude-code-action` with the options they share, and `claude-self-test-prompt` for their self-tests.
+- `claude-code` for the Claude workflows' `claude` and `claude-review` jobs, which installs bubblewrap and socat and runs `anthropics/claude-code-action` with the options they share, and `claude-self-test-prompt` and `claude-self-test-report` for their self-tests' prompt and report.
 - `setup-uv-just`, which installs uv and just (see [Pins](#pins)) and optionally runs `just sync`.
 - `dependabot-merge` for the Dependabot merge workflow (`dependabot-merge.yml`).
 
