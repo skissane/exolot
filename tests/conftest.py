@@ -41,7 +41,7 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 # Flags for each kind of report, with the kind that `assert_empty_report` checks the output against.
-EMPTY_REPORT_FLAGS = [
+EMPTY_REPORT_FLAGS: list[tuple[list[str], str]] = [
     (["--format", "json"], "json"),
     (["--format", "sarif"], "sarif"),
     (["--format", "markdown"], "markdown"),
