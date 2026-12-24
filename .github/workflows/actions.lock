@@ -44,7 +44,6 @@ workflows:
         - 'sjktools/repoutils@v0.6.8'
     '.github/workflows/fix.yml':
         - 'actions/checkout@v7.0.1'
-        - 'actions/upload-artifact@v7.0.2'
         - 'sjktools/repoutils@v0.6.8'
     '.github/workflows/inspect-secrets.yml':
         - 'sjktools/repoutils@v0.6.8'
