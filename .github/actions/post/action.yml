@@ -58,7 +58,7 @@ runs:
   using: composite
   steps:
     - name: Post the report
-      uses: sjktools/repoutils/.github/actions/post-comment@v0.6.8
+      uses: sjktools/repoutils/.github/actions/post-comment@v0.6.9
       with:
         post: ${{ inputs.post }}
         pr: ${{ inputs.pr }}
