@@ -1,5 +1,6 @@
 """Fixtures for more than one test module."""
 
+import json
 import os
 import subprocess
 from pathlib import Path
@@ -37,3 +38,28 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     git(repo, "commit", "-q", "-m", "base")
     git(repo, "checkout", "-q", "-b", "topic")
     return repo.resolve()
+
+
+# Flags for each kind of report, with the kind that `assert_empty_report` checks the output against.
+EMPTY_REPORT_FLAGS: list[tuple[list[str], str]] = [
+    (["--format", "json"], "json"),
+    (["--format", "sarif"], "sarif"),
+    (["--format", "markdown"], "markdown"),
+    (["--format", "github-comment"], "github-comment"),
+    (["--statistics", "--format", "json"], "json"),
+    (["--statistics", "--format", "markdown"], "markdown"),
+]
+
+
+def assert_empty_report(out: str, report_kind: str) -> None:
+    """Check that `out` is an empty report of `report_kind`: JSON's [], SARIF's run with no results, or
+    Markdown's (and a GitHub comment's) "No issues found."."""
+    if report_kind == "json":
+        assert json.loads(out) == []
+    elif report_kind == "sarif":
+        log = json.loads(out)
+        assert log["version"] == "2.1.0"
+        assert len(log["runs"]) == 1
+        assert log["runs"][0]["results"] == []
+    else:
+        assert "No issues found.\n" in out
