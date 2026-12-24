@@ -44,7 +44,7 @@ Those that build, publish or attest install uv with `enable-cache: false` (`buil
 
 ## GitHub settings
 
-`pyproject.toml`'s `[tool.repoutils]` declares these settings along with the labels, the repository settings and `master`'s ruleset.
+`pyproject.toml`'s `[tool.repoutils]` declares these settings along with the labels, the repository settings, the Actions settings and `master`'s ruleset.
 `just github-settings-check` checks that the repository matches it, and `just github-settings-ensure` applies it (see repoutils' README).
 Both need a token with administration access, which neither CI nor Claude Code sessions have, so Simon runs them.
 When you change a setting on GitHub, change `pyproject.toml` to match, and the other way round.

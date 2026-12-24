@@ -202,6 +202,21 @@ secret-protection = true
 push-protection = true
 immutable-releases = true
 
+# The Actions settings (Settings > Actions > General) `repoutils
+# actions-settings` checks or changes, the same as repoutils' own.
+# Every workflow declares the permissions it needs, so GITHUB_TOKEN defaults
+# to read-only, and no workflow approves pull requests with it.
+# Runs, artifacts and logs are kept for 30 days by default, which is also the
+# most a workflow can ask for; one can ask for less (the analyze action keeps
+# its artifacts for 14 days).
+# A fork pull request runs workflows only once a maintainer approves it, for
+# every outside contributor rather than only first-time ones.
+[tool.repoutils.actions-settings]
+default-token-permissions = "read"
+can-approve-pull-requests = false
+retention-days = 30
+fork-pr-approval = "all-external-contributors"
+
 # The deployment environments `repoutils environments` checks or creates.
 # Only master can deploy to release, which holds the secrets that can tag a
 # release or push a branch (ci.yml's release job, bump-version.yml and
