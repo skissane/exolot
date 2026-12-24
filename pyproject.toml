@@ -23,7 +23,7 @@ exolot = "exolot.cli:main"
 [build-system]
 # repoutils provides the build hook below. uv.lock doesn't lock build
 # requirements, so it's pinned here by version.
-requires = ["hatchling", "repoutils==0.6.6"]
+requires = ["hatchling", "repoutils==0.6.7"]
 build-backend = "hatchling.build"
 
 # Records the commit a build comes from in the sdist and the wheel, for
@@ -40,7 +40,7 @@ file = "src/exolot/build_info.json"
 # Repository checks and CI helpers (see AGENTS.md). Its own group, so CI jobs
 # that hold a write-capable token can install it alone, hash-checked against
 # uv.lock, with `uv run --only-group repoutils`.
-repoutils = ["repoutils>=0.6.6"]
+repoutils = ["repoutils>=0.6.7"]
 dev = [
     { include-group = "repoutils" },
     "coverage>=7.18.0",
@@ -149,6 +149,9 @@ environments.uv-bump = ["UV_BUMP_TOKEN"]
 # dependabot-merge.yml syncs and merges Dependabot's PRs, which change
 # workflows, with this.
 environments.dependabot-merge = ["DEPENDABOT_MERGE_TOKEN"]
+# bump-just.yml opens PRs bumping just with this (Contents, Pull requests and
+# Workflows write); only master can deploy to just-bump.
+environments.just-bump = ["JUST_BUMP_TOKEN"]
 
 # The Actions variables the workflows use, names only. SECRETS_EXPORT_KEY is
 # the key export-secrets.yml encrypts to (and ci.yml's secrets-export job
@@ -212,6 +215,13 @@ allowed-tags = []
 # bump-uv.yml. It's apart from release and autofix so each job only gets
 # the token it needs.
 [tool.repoutils.environments.uv-bump]
+deployment-branches = "selected"
+allowed-branches = ["master"]
+allowed-tags = []
+
+# Only master can deploy to just-bump, which holds JUST_BUMP_TOKEN for
+# bump-just.yml.
+[tool.repoutils.environments.just-bump]
 deployment-branches = "selected"
 allowed-branches = ["master"]
 allowed-tags = []

@@ -13,7 +13,8 @@ On those PRs, its `post-patch-coverage` job also posts the patch coverage report
 The report includes the project's coverage and its change from the base commit's `coverage/project` status.
 The comment warns without failing anything when a PR drops total coverage by more than 2 points or leaves patch coverage more than 1 point below the base's total.
 `[tool.repoutils.coverage]` can change both thresholds.
-The base's CI may still be running when a PR's coverage is ready, so the coverage job first runs `just wait-for-base-coverage`, which waits up to 10 minutes for the base's `coverage/project` status and gives up with a warning rather than a failure.
+After `just coverage`, the coverage job runs repoutils' `coverage-report` action, which runs `just diff-cover`, uploads the reports for the posting jobs and puts the patch coverage report in the job summary.
+The base's CI may still be running when a PR's coverage is ready, so the action first waits up to 10 minutes for the base's `coverage/project` status and gives up with a warning rather than a failure.
 
 ## Pins
 
@@ -22,7 +23,8 @@ Most jobs install both with repoutils' `setup-uv-just` action, whose `uv-version
 Every other `setup-uv` step sets `version` and every `setup-just` step sets `just-version` to the same pins.
 `.python-version` names an exact Python patch release, while the test matrix overrides it with each minor version.
 The Bump uv workflow (`bump-uv.yml`) runs weekly after Dependabot's uv run and opens a PR bumping uv's minimum, every workflow's pin and `uv.lock` to Dependabot's uv version.
-To upgrade uv by hand or to upgrade just, change the minimum and every workflow's pin together.
+The Bump just workflow (`bump-just.yml`) runs weekly and opens a PR bumping the `justfile`'s `minimum-version` and every just pin to the newest just release with a newer minor or major version, once it's a week old.
+To upgrade either by hand, change the minimum and every workflow's pin together.
 `just check-pins` (part of `just check`) checks both and fails if they differ.
 repoutils' `prepare-publish` action (see [repoutils' actions](#repoutils-actions)) takes the same pins as its `uv-version` and `just-version` inputs, and its `build-dist` action takes the uv pin as its `uv-version`, which `just check-pins` checks too.
 
@@ -69,14 +71,14 @@ Each runs one repoutils command from the action's own commit with the runner's `
 - `autofix-start`, `autofix-relock`, `autofix-check`, `autofix-merge`, `autofix-resolve` and `push-bundle` for `/autofix` (see [Comment commands](comment-commands.md)), and `dependabot-fix` and `push-bundle` for the Dependabot jobs.
 - `post-comment` for `fix-push.yml`'s report and the Claude workflows' self-test reports.
 - `testpypi-dispatch` for `/testpypi`, `bump-version` for the Bump Version workflow and `release-tag` for `ci.yml`'s `release` job.
-- `post-patch-coverage`, `post-coverage-status`, `long-files` and `added-strings` for the `ci.yml` jobs of those names.
+- `post-patch-coverage`, `post-coverage-status`, `long-files` and `added-strings` for the `ci.yml` jobs of those names, and `coverage-report` for its `coverage` job, which also runs `just diff-cover` from the dev group that job's `just sync` installed.
 - `github-releases-bump` for the Bump GitHub releases workflow (`bump-github-releases.yml`).
-- `uv-bump` and `uv-bump-push` for the Bump uv workflow (`bump-uv.yml`).
+- `uv-bump` and `uv-bump-push` for the Bump uv workflow (`bump-uv.yml`), and `just-bump` for the Bump just workflow (`bump-just.yml`).
 - `inspect-secrets` for the Inspect Secrets workflow and `claude-route` for the Claude workflows' `route` jobs.
 - `secrets-environments` for the Inspect Secrets and Export Secrets workflows' `plan` jobs.
 - `export-secrets` for that workflow's export jobs and `export-secrets-test` for `ci.yml`'s `secrets-export` job, which install only age.
 - `build-dist` and `prepare-publish` for the publish workflow and `attestations.yml`, and `install-gh-actions-lock` (see [actions.lock](#actionslock)).
-- `claude-self-test-prompt` for the Claude workflows' self-tests.
+- `claude-code` for the Claude workflows' `claude` and `claude-review` jobs, which installs bubblewrap and socat and runs `anthropics/claude-code-action` with the options they share, and `claude-self-test-prompt` for their self-tests.
 - `setup-uv-just`, which installs uv and just (see [Pins](#pins)) and optionally runs `just sync`.
 - `dependabot-merge` for the Dependabot merge workflow (`dependabot-merge.yml`).
 

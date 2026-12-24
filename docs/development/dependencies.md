@@ -16,12 +16,15 @@ Dependabot also leaves `pyproject.toml`'s minimums as they were, which fails `re
 Then `dependabot-push`, which runs nothing from the branch, checks the bundle with repoutils' `push-bundle` action.
 It must be one commit on the PR head that changes only `pyproject.toml` and `uv.lock`.
 It pushes that commit with the `DEPENDABOT_FIX_TOKEN` Dependabot secret (a fine-grained token with only contents write on this repository) so the push triggers CI.
+When `dependabot-fix` makes a commit, the `test` and `coverage` jobs skip, and so does `check-and-build` once `dependabot-push` has pushed it, as the new head's own run tests it.
 
 `bump-uv.yml` splits its work across two jobs so no job runs the new uv alongside a write-capable token.
 Its `bump` job re-locks `uv.lock` with a read-only `GITHUB_TOKEN` and `enable-cache: false`, and its `push` job runs no uv and opens the PR with `UV_BUMP_TOKEN`.
 `UV_BUMP_TOKEN` is a fine-grained token on this repository with contents, pull requests and workflows write.
 It lives in the `uv-bump` environment, which only `master` can deploy to.
 That environment is kept apart from `release` and `autofix`, so each job gets only the token it needs.
+`bump-just.yml` has one job, which runs only repoutils' `just-bump` action and opens the PR with `JUST_BUMP_TOKEN`, a fine-grained token on this repository with contents, pull requests and workflows write.
+It lives in the `just-bump` environment, which only `master` can deploy to.
 The Dependabot merge workflow (`dependabot-merge.yml`, run by hand from `master`) runs `repoutils dependabot-merge` through repoutils' `dependabot-merge` action.
 It syncs the open Dependabot PRs with `master` and squash-merges them one at a time.
 It skips any with a conflict, an unresolved review thread or a failed check.

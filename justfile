@@ -44,7 +44,7 @@ patch-coverage base='origin/master': coverage (diff-cover base)
 
 # Report coverage of the lines changed since base from an existing coverage.xml (extra args go to diff-cover)
 diff-cover base='origin/master' *args:
-    uv run --group dev diff-cover coverage.xml --compare-branch={{ base }} --branch-coverage {{ args }}
+    uv run --group dev diff-cover coverage.xml --compare-branch={{ quote(base) }} --branch-coverage {{ args }}
 
 # The posting recipes run with a write-capable token in CI, so they use the
 # repoutils variable above, installing nothing else.
@@ -123,9 +123,9 @@ check-release version index="https://pypi.org/simple/":
 lint:
     uv run --group dev repoutils ruff-check .
 
-# Lint with ruff, applying its autofixes
+# Lint with ruff, applying its autofixes and carrying on past the findings it can't fix, which `just lint` reports
 lint-fix:
-    uv run --group dev ruff check --fix .
+    uv run --group dev ruff check --fix --exit-zero .
 
 # Format code with ruff
 fmt:
@@ -183,9 +183,9 @@ doubled-spaces-fix:
 prose-check:
     uv run repoutils check-prose
 
-# Check that .git-blame-ignore-revs lists only full hashes of commits in the target's history (default: $BLAME_IGNORE_REVS_TARGET, else HEAD; CI passes a PR's base, as a PR's own commits are lost when it's squash-merged)
-blame-ignore-revs-check target=env("BLAME_IGNORE_REVS_TARGET", "HEAD"):
-    uv run repoutils check-blame-ignore-revs {{ quote(target) }}
+# Check that .git-blame-ignore-revs lists only full hashes of commits in the target's history (default: $BLAME_IGNORE_REVS_TARGET, else a PR's base, as a PR's own commits are lost when it's squash-merged, else HEAD)
+blame-ignore-revs-check target="":
+    uv run repoutils check-blame-ignore-revs {{ if target == "" { "" } else { quote(target) } }}
 
 # Check that every workflow and local action installs the uv version pyproject.toml requires and the just version the justfile requires
 check-pins:
@@ -247,9 +247,10 @@ lock-platforms-check:
 requirements-check:
     {{ repoutils }} requirements-min-versions check
 
-# Rewrite dependency minimums in pyproject.toml to the versions in uv.lock
+# Rewrite dependency minimums in pyproject.toml to the versions in uv.lock, and re-lock, as uv.lock records them
 requirements-fix:
     {{ repoutils }} requirements-min-versions fix
+    uv lock
 
 # Check the GitHub settings that pyproject.toml declares (labels, rulesets, environments, ...); needs an admin token, so CI doesn't run it
 [positional-arguments]

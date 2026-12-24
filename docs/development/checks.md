@@ -24,14 +24,14 @@ A standard workflow or action left out on purpose goes in `pyproject.toml`'s `[t
 `just check-justfile` checks that the justfile has repoutils' standard recipes and that `check`, `fix`, `ci` and `patch-coverage` reach the standard ones.
 A recipe or dependency exolot leaves out on purpose goes in `pyproject.toml`'s `[tool.repoutils.justfile]`, which exolot doesn't need today.
 Every `just` run first runs `repoutils git-config-setup` (with `uv run --frozen`, so a stale `uv.lock` is left for `just lock-check` to catch) to point the checkout's `blame.ignoreRevsFile` at `.git-blame-ignore-revs`, so `git blame` skips the commits listed there (none yet).
-`just blame-ignore-revs-check` fails unless each entry is a full hash of a commit in the history of `$BLAME_IGNORE_REVS_TARGET` (or of `HEAD` when unset).
-On PRs, CI sets that variable to the base branch because a PR's own commits are lost when it's squash-merged.
+`just blame-ignore-revs-check` fails unless each entry is a full hash of a commit in the history of `$BLAME_IGNORE_REVS_TARGET`, or when that's unset, of a PR's base branch on a PR and of `HEAD` elsewhere.
+A PR's own commits don't count under the default target, as they're lost when it's squash-merged.
 List a commit there only once it's on `master`.
 `just prose-check` checks `AGENTS.md`, `README.md` and `docs/**/*.md` for long, clause-heavy sentences or too many short ones.
 `just lock-platforms-check` fails if `uv.lock` has wheels for platforms outside `[tool.uv] environments`.
 Those are macOS, Linux x86_64 and aarch64, and Windows x86_64, where CI runs.
 `just requirements-check` fails if a dependency's minimum in `pyproject.toml` isn't the version `uv.lock` locks.
-`just requirements-fix` (part of `just fix`) raises the minimums to match.
+`just requirements-fix` (part of `just fix`) raises the minimums to match and re-locks, as `uv.lock` records them.
 `just lint-workflows` runs `jactionlint` over the workflows and `.github/dependabot.yml` with the rules `.github/jactionlint.yaml` turns on.
 It shellchecks their `run:` steps only when `shellcheck` is on your `PATH`, as on GitHub's Ubuntu runners.
 Otherwise it prints a note and skips them.
