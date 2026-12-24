@@ -62,9 +62,9 @@ A matrix job adds its matrix values to the artifact's name, as each artifact in 
 The repository checks and CI helpers come from [repoutils](https://github.com/sjktools/repoutils), a dev dependency in its own `repoutils` dependency group.
 It's configured in `pyproject.toml`'s `[tool.repoutils]`.
 See repoutils' README for each command.
-Recipes that only check run `uv run repoutils <command>`.
-Recipes that CI runs with a write-capable token or `id-token: write` (posting PR comments and commit statuses, `check-attestations`) use the justfile's `repoutils` variable (`uv run --project <the justfile's directory> --only-group repoutils repoutils`).
-That command installs only repoutils (hash-checked against `uv.lock`) and doesn't build or install exolot.
+Every recipe that runs repoutils uses the justfile's `repoutils` variable (`uv run --project <the justfile's directory> --only-group repoutils repoutils`).
+That matters most for the recipes that CI runs with a write-capable token or `id-token: write` (posting PR comments and commit statuses, `check-attestations`).
+The command installs only repoutils (hash-checked against `uv.lock`) and doesn't build or install exolot.
 repoutils also has composite actions that the workflows use as `uses: sjktools/repoutils/.github/actions/<action>@v<version>`.
 Each runs one repoutils command from the action's own commit with the runner's `python3` and installs nothing, except where noted:
 
