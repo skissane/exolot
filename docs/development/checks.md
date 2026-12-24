@@ -39,8 +39,9 @@ The standard config uses jactionlint's `default` profile, which adds security an
 Among them, `missing-timeout` needs every job to set `timeout-minutes`.
 Skip a finding that is by design with an inline `# jactionlint ignore=<rule>` comment that gives the reason.
 The `issue_comment` workflows do so for `dangerous-triggers`.
-`just duplicate-code-check` runs pylint's duplicate-code check over `src` through `repoutils check-duplicate-code`.
-It fails on a copied block of more than 20 lines, which `[tool.repoutils.duplicate-code]` can lower.
+`just duplicate-code-check` runs pylint's duplicate-code check over `src` and `tests` through `repoutils check-duplicate-code`.
+It fails on a copied block of more than `[tool.repoutils.duplicate-code]`'s `min-similarity-lines`, which is a ratchet: lower it when a refactor removes copies, and never raise it to let a new one in.
+If a new copy fails the check and removing it would make the code worse, wrap it in `# pylint: disable=duplicate-code` and `# pylint: enable=duplicate-code` instead.
 `just check-agents-md` fails if `AGENTS.md` is over the 32,768 bytes that Codex reads.
 Every `actions/checkout` step sets `persist-credentials` to `false`, or to `true` only in a job that pushes with the checkout's token (with a comment saying so).
 `just check-checkout-credentials` fails on any step that doesn't.

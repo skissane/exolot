@@ -24,7 +24,7 @@ from exolot.files import collect_files
 from exolot.issues import Issue
 from exolot.markdown import escape
 from exolot.server import Server, ServerError
-from tests.conftest import git
+from tests.conftest import EMPTY_REPORT_FLAGS, assert_empty_report, git
 
 FAKE_SERVER = Path(__file__).with_name("fake_server.py")
 
@@ -775,17 +775,7 @@ def test_cli_changed_only_with_no_changed_files(
     assert "no files to analyze" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize(
-    ("flags", "report_kind"),
-    [
-        (["--format", "json"], "json"),
-        (["--format", "sarif"], "sarif"),
-        (["--format", "markdown"], "markdown"),
-        (["--format", "github-comment"], "github-comment"),
-        (["--statistics", "--format", "json"], "json"),
-        (["--statistics", "--format", "markdown"], "markdown"),
-    ],
-)
+@pytest.mark.parametrize(("flags", "report_kind"), EMPTY_REPORT_FLAGS)
 def test_cli_changed_only_with_no_changed_files_prints_an_empty_report(
     repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], flags: list[str], report_kind: str
 ) -> None:
@@ -794,17 +784,9 @@ def test_cli_changed_only_with_no_changed_files_prints_an_empty_report(
     assert cli.main(["--diff-base", "master", "--changed-only", *flags]) == 0
     captured = capsys.readouterr()
     assert "no files to analyze" in captured.err
-    if report_kind == "json":
-        assert json.loads(captured.out) == []
-    elif report_kind == "sarif":
-        log = json.loads(captured.out)
-        assert log["version"] == "2.1.0"
-        assert len(log["runs"]) == 1
-        assert log["runs"][0]["results"] == []
-    elif report_kind == "markdown":
+    assert_empty_report(captured.out, report_kind)
+    if report_kind == "markdown":
         assert captured.out == "No issues found.\n"
-    else:
-        assert "No issues found.\n" in captured.out
 
 
 def test_cli_diff_base_errors_exit_2_without_downloading(

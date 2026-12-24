@@ -80,6 +80,15 @@ features = ["pypi-publication"]
 [tool.repoutils.lock-platforms]
 supported = ["any", "linux:x86_64", "linux:aarch64", "macosx", "win:amd64"]
 
+# `just duplicate-code-check` fails on a block of more than this many lines
+# that's in two places. Lower it as the duplicates go, so new copies can't come back.
+# tests is checked too, as that's where copies have turned up. The lowest value
+# that passes is 5, as tests/fake_server.py reads LSP headers with the same
+# 5 lines as src/exolot/lsp.py, which it stands in for rather than imports.
+[tool.repoutils.duplicate-code]
+min-similarity-lines = 5
+paths = ["src", "tests"]
+
 # The files `just long-files` lists as over the line limit (see AGENTS.md). Its
 # report starts with repoutils' default policy, which says a long file needn't
 # be split unless that makes the code better.
