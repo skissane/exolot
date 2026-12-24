@@ -1,0 +1,70 @@
+name: Post exolot's report
+description: >-
+  Posts the report that exolot's analyze action uploaded to the pull request as
+  a comment, hiding the comments earlier runs posted as outdated, with
+  repoutils' post-comment action.
+
+# The posting half of the analyze action, kept separate as it must run in
+# another job: analyze runs the PR's code with only contents read, and this
+# needs pull-requests write. Check out the PR's base commit first (not its
+# head, as the job holds a token that can write), for [tool.repoutils]'
+# comment-prefix, and queue the job per pull request with concurrency (see
+# exolot's README). It installs nothing: repoutils' post-comment runs
+# repoutils from its own commit with the runner's python3. Its repoutils ref
+# moves with exolot's own workflows' (repoutils' check-pins checks it).
+inputs:
+  artifact:
+    description: The name of the artifact holding the report, as analyze's artifact input.
+    required: false
+    default: exolot
+  body:
+    description: The report's path inside the artifact, as analyze's report input.
+    required: false
+    default: exolot.md
+  name:
+    description: Names the comment's marker, <!-- <comment-prefix>-<name> -->.
+    required: false
+    default: exolot-findings
+  hide-previous:
+    description: >-
+      Set to false to edit the earlier comment rather than post a new one and
+      hide the earlier ones as outdated.
+    required: false
+    default: "true"
+  # post, pr, commit and token have post-comment's defaults (see its action.yml).
+  post:
+    description: >-
+      Whether to post, as true or false. By default, only on a pull_request run
+      for a pull request from the same repository, when neither the pull
+      request's author, the actor nor the triggering actor is Dependabot.
+    required: false
+    default: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' && github.actor != 'dependabot[bot]' && github.triggering_actor != 'dependabot[bot]' }}
+  pr:
+    description: The pull request's number.
+    required: false
+    default: ${{ github.event.pull_request.number }}
+  commit:
+    description: >-
+      The commit the report is for: nothing is posted unless it's still the
+      pull request's head. Set it to an empty string to post whatever the head.
+    required: false
+    default: ${{ github.event.pull_request.head.sha }}
+  token:
+    description: The token to comment with.
+    required: false
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - name: Post the report
+      uses: sjktools/repoutils/.github/actions/post-comment@v0.6.8
+      with:
+        post: ${{ inputs.post }}
+        pr: ${{ inputs.pr }}
+        commit: ${{ inputs.commit }}
+        artifact: ${{ inputs.artifact }}
+        body: ${{ inputs.body }}
+        name: ${{ inputs.name }}
+        hide-previous: ${{ inputs.hide-previous }}
+        token: ${{ inputs.token }}

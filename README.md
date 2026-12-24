@@ -243,9 +243,9 @@ exolot's `analyze` action runs exolot the way exolot's own CI does: it writes a 
 It runs exolot from the action's own commit with the runner's `python3` (3.12 or later) and installs nothing.
 It caches the language server too.
 It needs only `contents: read` and posts nothing, so the job that runs the PR's code has no token that can write.
-A second job posts the report, here with [repoutils](https://github.com/sjktools/repoutils)' `post-comment` action.
+A second job posts it with exolot's `post` action, which runs [repoutils](https://github.com/sjktools/repoutils)' `post-comment` action and installs nothing either.
 It checks out the PR's base commit, so a PR's changes to the files it reads don't run beside its token.
-The workflow file itself still comes from the PR, as in any `pull_request` run, which is why it posts only on PRs from the repository itself, whose authors can already push to it.
+The workflow file itself still comes from the PR, as in any `pull_request` run, which is why `post` posts only on PRs from the repository itself, whose authors can already push to it.
 
 ```yaml
 jobs:
@@ -260,12 +260,12 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: skissane/exolot/.github/actions/analyze@v0.7.0
+      - uses: skissane/exolot/.github/actions/analyze@v0.8.0
 
   post-exolot:
     needs: exolot
-    # A fork's or Dependabot's PR gets a read-only token, which can't comment.
-    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
+    # Only saves starting a runner: post itself skips forks' and Dependabot's PRs.
+    if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -280,18 +280,10 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.event.pull_request.base.sha }}
-      - uses: actions/download-artifact@v8
-        with:
-          name: exolot
-      - uses: sjktools/repoutils/.github/actions/post-comment@v0.6.8
-        with:
-          pr: ${{ github.event.pull_request.number }}
-          body: exolot.md
-          name: exolot
-          hide-previous: "true"
+      - uses: skissane/exolot/.github/actions/post@v0.8.0
 ```
 
-The action's inputs are:
+The `analyze` action's inputs are:
 
 - `args`: more exolot arguments, such as paths or `--exclude`, split on whitespace.
 - `diff-base`: the ref whose merge base marks the changed lines, by default `origin/<base branch>` on pull requests and none otherwise.
@@ -299,10 +291,22 @@ The action's inputs are:
   An empty `artifact` uploads nothing.
 - `cache`: `false` not to cache the language server.
 
-Its version is its ref, so name the version your `uv.lock` locks (0.7.0 is the first release with the action).
-repoutils' `check-pins` fails when the action's commit in `actions.lock` isn't the one that version was built from.
+The `post` action's inputs are:
+
+- `artifact` and `body`: the artifact to download (`exolot`) and the report's path inside it (`exolot.md`), matching `analyze`'s `artifact` and `report`.
+- `name`: the name in the comment's hidden marker, `<!-- <comment-prefix>-exolot-findings -->` by default, where `comment-prefix` comes from `[tool.repoutils]`.
+  If your job posted with another `name` before, set it to that, so the action still finds and hides those comments.
+- `hide-previous`: `false` to edit the earlier comment rather than post a new one and hide the earlier ones as outdated.
+- `post`: whether to post, by default only on a `pull_request` run for a PR from the same repository that Dependabot didn't open or trigger, as the token is read-only on the others.
+- `pr` and `commit`: the PR's number and the commit the report is for, by default the event's PR and its head.
+  Nothing is posted once the PR's head has moved on from `commit`, so an older commit's slow run can't hide a newer report.
+- `token`: the token to comment with, by default `github.token`.
+
+Their version is their ref, so name the version your `uv.lock` locks (0.7.0 is the first release with `analyze`, and 0.8.0 the first with `post`).
+repoutils' `check-pins` fails when the actions' commit in `actions.lock` isn't the one that version was built from.
 Its `downstream bump` moves both together.
-`repoutils post-comment --commit <head SHA>` also skips posting once the PR's head has moved on, which the `post-comment` action can't do yet.
+`post` pins the version of repoutils' `post-comment` it runs itself, so a project using it needs no repoutils of its own.
+`gh actions-lock` locks it too, as it locks the actions that composite actions use: the project's `actions.lock` lists `sjktools/repoutils` among `skissane/exolot`'s `uses`.
 
 ## GitHub code scanning
 
