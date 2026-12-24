@@ -76,7 +76,7 @@ You can run it yourself with `just self-analyze --exit-zero`, adding `--diff-bas
 It shows the findings as annotations on the PR's diff (`--annotations`) and lists them in its job summary.
 On non-Dependabot PRs from this repository, it also posts them as a PR comment with the findings on changed lines first.
 The report is made with `--format github-comment`, which starts with the policy in `pyproject.toml`'s `[tool.exolot]` `preamble`.
-The `post-self-analysis` job posts it with `repoutils post-comment --hide-previous`, hiding the previous run's comment as outdated.
+The `post-self-analysis` job posts it with the `post` action from the workflow's own commit (which wraps repoutils' `post-comment`), hiding the previous run's comment as outdated.
 The findings are for information only, and `--exit-zero` means findings never fail the job (though a failed analysis still does).
 
 - Judge each finding on one question: would the change it asks for make the code better (a real bug fixed, or code that's clearer, simpler or safer)?
