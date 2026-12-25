@@ -63,9 +63,9 @@ What they find never fails anything, though an error running one (a bad setting,
 `just long-files` lists the Python files over `[tool.repoutils.long-files]`' limit of 500 lines, with the ones changed since `origin/master` first.
 Split a long file only where that makes the code better, as the report's policy says.
 A long file that is one cohesive unit can stay as it is.
-`just added-strings` lists the `NOSONAR`, `# noqa` and `# type: ignore` comments added since `origin/master` (`[tool.repoutils.added-strings]` configures them), making the rule against suppressing findings in the next section easy to check.
-Its regexes match only a comment rather than a string or test data naming one, and `tests/test_added_strings.py` checks them.
-Keep each added suppression that's actually needed, with no reply or explanation, and remove the rest.
+`just added-strings` lists the `NOSONAR`, `# noqa`, `# type: ignore`, `# pragma: no cover`, `# pragma: no branch` and `# mypy:` comments and `if TYPE_CHECKING:` blocks added since `origin/master` (`[tool.repoutils.added-strings]` configures them), making the rule against suppressing findings in the next section easy to check.
+Its regexes match only a real comment or `if` line rather than a string or test data naming one, and `tests/test_added_strings.py` checks them.
+Keep each added one that's actually needed, with no reply or explanation, and remove the rest.
 CI runs both and posts their reports (see [CI and workflows](docs/development/ci.md#long-files-and-added-strings)).
 
 ## exolot's findings on itself

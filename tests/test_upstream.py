@@ -72,7 +72,7 @@ def test_load_names_the_bundled_file(monkeypatch: pytest.MonkeyPatch) -> None:
         raise PinsError("broken")
 
     monkeypatch.setattr(upstream, "parse", bad)
-    with pytest.raises(PinsError, match="^bundled upstream.toml: broken$"):
+    with pytest.raises(PinsError, match=r"^bundled upstream\.toml: broken$"):
         upstream.load()
 
 

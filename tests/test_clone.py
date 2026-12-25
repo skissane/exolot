@@ -42,7 +42,7 @@ def test_clone_fetches_a_commit(repo: Path, tmp_path: Path) -> None:
 
 
 def test_clone_reports_an_unknown_ref(repo: Path, tmp_path: Path) -> None:
-    with pytest.raises(clone.CloneError, match="git fetch failed: .*nope"):
+    with pytest.raises(clone.CloneError, match=r"git fetch failed: .*nope"):
         clone.clone(str(repo), tmp_path / "clone", "nope")
 
 

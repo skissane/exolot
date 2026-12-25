@@ -52,7 +52,7 @@ def print_findings(
     elif fmt == "markdown":
         # Relative to the repo root rather than the current directory, so
         # links to the repo's code work from any subdirectory.
-        findings = [{**f, "path": repo_path(i.path)} for i, f in zip(issues, findings)]
+        findings = [{**f, "path": repo_path(i.path)} for i, f in zip(issues, findings, strict=True)]
         lines = totals.markdown_warnings()
         if not issues:
             lines.append("No issues found.")
@@ -63,7 +63,7 @@ def print_findings(
         print("\n".join(lines))
         print(summary, file=sys.stderr)
     else:
-        for issue, finding in zip(issues, findings):
+        for issue, finding in zip(issues, findings, strict=True):
             location = f"{display_path(issue.path)}:{issue.line}:{issue.column}"
             mark = " (changed)" if finding.get("changed") else ""
             print(f"{location}: {issue.severity} [{issue.rule}] {issue.message}{mark}")

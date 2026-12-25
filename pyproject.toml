@@ -60,8 +60,10 @@ dev = [
 # The policy at the top of the self-analysis PR comment (see AGENTS.md).
 [tool.exolot]
 preamble = """
-**For information only.** Fix the findings worth fixing; it's fine to ignore the rest, which don't block the PR, \
-and there's no need to suppress them with a rules file, `NOSONAR` or `noqa`. \
+**For information only.** Judge each finding on one question: would the change it asks for make the code better \
+(a real bug fixed, or code that's clearer, simpler or safer)? If so, make it, and if not, leave it. \
+A finding you leave doesn't block the PR, \
+and there's no need to suppress it with a rules file, `NOSONAR` or `noqa`. \
 See [AGENTS.md](https://github.com/skissane/exolot/blob/master/AGENTS.md) for more.
 """
 
@@ -96,9 +98,9 @@ paths = ["src", "tests"]
 include = ["*.py"]
 limit = 500
 
-# The suppression comments `just added-strings` points out when a PR adds them
-# (see AGENTS.md). Regexes rather than plain strings, so that only a comment
-# matches, not a string literal or test data naming one: only whole string
+# The suppression comments (and `if TYPE_CHECKING:` blocks) `just
+# added-strings` points out when a PR adds them (see AGENTS.md). Regexes rather
+# than plain strings, so that only a comment matches, not a string literal or test data naming one: only whole string
 # literals (triple-quoted ones on one line too) come before the #, matched
 # possessively so a string isn't reread as shorter ones around a #, and the
 # comment can follow an earlier one, as in `# type: ignore # noqa`
@@ -121,6 +123,32 @@ message = "AGENTS.md asks not to suppress exolot's findings, and a ruff finding 
 regex = '''^(?:[^"'#]|"{3}(?:[^"\\]|\\.|"(?!""))*"{3}|'{3}(?:[^'\\]|\\.|'(?!''))*'{3}|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')*+#(?:.*#)?\s*type:\s*ignore\b'''
 name = "# type: ignore"
 message = "please fix the type error instead, if you can"
+
+# Formatted code has it on a line of its own.
+[[tool.repoutils.added-strings.strings]]
+regex = '^\s*if (typing\.)?TYPE_CHECKING\b'
+name = "if TYPE_CHECKING:"
+message = "please import it normally instead, if you can"
+
+# coverage.py's default exclusions, which also allow no colon, no spaces, upper
+# case and a longer word, as in `#pragma:nocover`, `# PRAGMA NO COVER` or
+# `# pragma: no coverage`.
+[[tool.repoutils.added-strings.strings]]
+regex = '''^(?:[^"'#]|"{3}(?:[^"\\]|\\.|"(?!""))*"{3}|'{3}(?:[^'\\]|\\.|'(?!''))*'{3}|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')*+#(?:.*#)?\s*(?i:pragma)[:\s]?\s*(?i:no)\s*(?i:cover)'''
+name = "# pragma: no cover"
+message = "please cover the code with a test instead, if one is worth it"
+
+[[tool.repoutils.added-strings.strings]]
+regex = '''^(?:[^"'#]|"{3}(?:[^"\\]|\\.|"(?!""))*"{3}|'{3}(?:[^'\\]|\\.|'(?!''))*'{3}|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')*+#(?:.*#)?\s*(?i:pragma)[:\s]?\s*(?i:no)\s*(?i:branch)'''
+name = "# pragma: no branch"
+message = "please cover the branch with a test instead, if one is worth it"
+
+# mypy's inline configuration, which turns checks off for the whole file. mypy
+# reads it only from a line that starts with exactly `# mypy: `.
+[[tool.repoutils.added-strings.strings]]
+regex = '^# mypy: '
+name = "# mypy:"
+message = "please fix what mypy finds rather than relax its checks for the file"
 
 # The sonarlint-vscode release exolot downloads by default, and its assets'
 # digests, which `repoutils github-releases bump` writes to upstream.toml and
@@ -173,10 +201,11 @@ actions = ["SECRETS_EXPORT_KEY"]
 # Both need a token with administration access, which CI doesn't have.
 
 # The repository settings `repoutils repo-settings` checks or changes.
+# Projects and the wiki are off, as exolot uses neither.
 [tool.repoutils.repo-settings]
 issues = true
-projects = true
-wiki = true
+projects = false
+wiki = false
 discussions = false
 pull-requests = true
 pull-request-creation = "collaborators"
@@ -189,13 +218,16 @@ delete-branch-on-merge = true
 require-web-commit-signoff = false
 
 # The security settings `repoutils security-settings` checks or changes.
+# Private vulnerability reporting is free for a public repository, and the
+# only private channel for a security report.
 # Immutable releases stop a published release's assets and tag from changing,
 # alongside the v* tag rulesets.
 # CodeQL default setup raises code scanning alerts, which we dismiss where
 # they don't apply. Its CodeQL check fails on a new alert of high or higher
 # severity, but no ruleset requires that check.
 [tool.repoutils.security-settings]
-private-vulnerability-reporting = false
+private-vulnerability-reporting = true
+dependabot-alerts = true
 dependabot-security-updates = true
 codeql-default-setup = true
 secret-protection = true
@@ -212,10 +244,16 @@ immutable-releases = true
 # A fork pull request runs workflows only once a maintainer approves it, for
 # every outside contributor rather than only first-time ones.
 [tool.repoutils.actions-settings]
+allowed-actions = "all"
 default-token-permissions = "read"
 can-approve-pull-requests = false
 retention-days = 30
 fork-pr-approval = "all-external-contributors"
+
+# OIDC tokens' subject claims use immutable IDs for the repository and its
+# owner, so a renamed or recreated one can't take over trust in them.
+[tool.repoutils.actions-settings.oidc]
+immutable-subject = true
 
 # The deployment environments `repoutils environments` checks or creates.
 # Only master can deploy to release, which holds the secrets that can tag a
@@ -285,8 +323,10 @@ secret = { environment = "release", name = "RELEASE_DEPLOY_KEY" }
 # differs from a new ruleset's defaults. master changes only by a squash-merged
 # PR whose check-and-build passed, which stands in for the rest of ci.yml's
 # gating jobs (it isn't named build, as attestations.yml has a build job).
+# Admins can bypass it, but only by merging a PR, not by pushing.
 [tool.repoutils.rulesets.main]
 include = ["~DEFAULT_BRANCH"]
+bypass = [{ role = "admin", mode = "pull-request" }]
 
 [tool.repoutils.rulesets.main.rules]
 deletion = true
@@ -300,6 +340,12 @@ allowed-merge-methods = ["squash"]
 strict-required-status-checks-policy = true
 required-status-checks = [
     { context = "check-and-build", app = "github-actions" },
+    { context = "coverage", app = "github-actions" },
+    # These three report on the PR, and a skipped run counts as passing. Each
+    # runs a repoutils command, so they fail if the PR breaks it.
+    { context = "long-files", app = "github-actions" },
+    { context = "added-strings", app = "github-actions" },
+    { context = "post-patch-coverage", app = "github-actions" },
 ]
 
 # Release tags. Nobody can move or delete a v* tag, admins included: a faulty
@@ -437,7 +483,15 @@ line-length = 120
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "UP", "PLC0415", "RUF100"]
+# repoutils' set. RUF includes RUF100 and RUF102 (unused and invalid noqa
+# directives), and PGH004 flags a blanket noqa, beside `just lint`'s check for
+# the warnings ruff prints.
+select = ["B", "C4", "E", "F", "W", "I", "PERF", "RUF", "SIM", "UP", "PGH004", "PLC0415", "PLW1514"]
+# PLW1514 (`open` and `Path.read_text` without an `encoding`) matters as exolot
+# supports Windows, where the locale's encoding isn't UTF-8. It's in preview;
+# explicit-preview-rules keeps preview to the rules selected by their full code.
+preview = true
+explicit-preview-rules = true
 
 [tool.mypy]
 files = ["src", "tests"]
@@ -477,6 +531,7 @@ disallow_any_decorated = false
 # The repo root, so tests can import each other as tests.<module>.
 [tool.pytest.ini_options]
 pythonpath = ["."]
+testpaths = ["tests"]
 filterwarnings = ["error"]
 addopts = "-n auto"
 

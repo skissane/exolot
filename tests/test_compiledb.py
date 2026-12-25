@@ -15,13 +15,13 @@ from tests.test_analyze import FakeServer
 
 def _database(path: Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("[]\n")
+    path.write_text("[]\n", encoding="utf-8")
     return path
 
 
 def _file(path: Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("x\n")
+    path.write_text("x\n", encoding="utf-8")
     return path
 
 

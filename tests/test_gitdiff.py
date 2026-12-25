@@ -134,7 +134,7 @@ def test_changes_without_git(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_git_failure_without_a_message(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(subprocess, "run", lambda cmd, **kwargs: subprocess.CompletedProcess(cmd, 1, "", ""))
-    with pytest.raises(GitError, match="^not in a git repository$"):
+    with pytest.raises(GitError, match=r"^not in a git repository$"):
         changes_since("master")
 
 

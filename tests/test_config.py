@@ -77,5 +77,5 @@ def test_unreadable_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
 
     # Rather than chmod, which doesn't stop root or work on Windows.
     monkeypatch.setattr(Path, "open", fail)
-    with pytest.raises(ConfigError, match="can't read .*Permission denied"):
+    with pytest.raises(ConfigError, match=r"can't read .*Permission denied"):
         config.load(tmp_path)
