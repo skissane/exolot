@@ -28,9 +28,10 @@ The PR moves the pin, re-locks, moves the `uses:` to the new tag and regenerates
 It leaves each PR open for review once its checks pass, re-running failed jobs once (PyPI can be slow to list a release).
 A Publish run started by hand on `master` publishes a dev version to TestPyPI.
 Bump downstream then makes a test run, opening draft TEST PRs that it closes once their checks pass.
-A run of Publish on another branch, such as one `/testpypi` starts, makes no test run.
+A run of Publish on another branch, such as one started by `/testpypi`, makes no test run.
 Run Bump downstream by hand from `master` with a version, and for a dev version the commit it was built from, to bump again.
-Each bump PR closes the downstream's open `upgrade:exolot` issues.
+A release's bump PR closes the downstream's open `upgrade:exolot` issues when it merges.
+A TEST PR closes none, as it never merges.
 Before a release that needs changes downstream, run the Upgrade issues workflow (`upgrade-issues.yml`) by hand from `master`.
 It creates that label and an issue in each downstream where they are missing.
 Then describe the changes each downstream needs in its issue.
