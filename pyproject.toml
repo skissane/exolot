@@ -75,7 +75,7 @@ comment-prefix = "exolot"
 default-branch = "master"
 # The optional repoutils features exolot uses, which decide the standard
 # justfile recipes `just check-justfile` asks for.
-features = ["pypi-publication"]
+features = ["pypi-publication", "downstreams"]
 
 # The platforms uv.lock may have wheels for, matching [tool.uv] environments.
 # "os" allows any arch, and "os:arch" one; "linux" matches manylinux and musllinux.
@@ -189,12 +189,17 @@ environments.dependabot-merge = ["DEPENDABOT_MERGE_TOKEN"]
 # bump-just.yml opens PRs bumping just with this (Contents, Pull requests and
 # Workflows write); only master can deploy to just-bump.
 environments.just-bump = ["JUST_BUMP_TOKEN"]
+# bump-downstream.yml opens its PRs in the downstream repositories
+# (DOWNSTREAM_REPOS) with this, and upgrade-issues.yml creates their upgrade
+# issues; only master can deploy to downstream.
+environments.downstream = ["DOWNSTREAM_TOKEN"]
 
 # The Actions variables the workflows use, names only. SECRETS_EXPORT_KEY is
 # the key export-secrets.yml encrypts to (and ci.yml's secrets-export job
-# checks), as USER/SHA256:fingerprint.
+# checks), as USER/SHA256:fingerprint. DOWNSTREAM_REPOS lists the repositories
+# bump-downstream.yml bumps, as space-separated owner/name.
 [tool.repoutils.variables]
-actions = ["SECRETS_EXPORT_KEY"]
+actions = ["DOWNSTREAM_REPOS", "SECRETS_EXPORT_KEY"]
 
 # The GitHub settings below are what `just github-settings-check` checks and
 # `just github-settings-ensure` applies (see docs/development/releases.md).
@@ -284,6 +289,14 @@ allowed-tags = []
 # Only master can deploy to just-bump, which holds JUST_BUMP_TOKEN for
 # bump-just.yml.
 [tool.repoutils.environments.just-bump]
+deployment-branches = "selected"
+allowed-branches = ["master"]
+allowed-tags = []
+
+# Only master can deploy to downstream either, which holds DOWNSTREAM_TOKEN for
+# bump-downstream.yml and upgrade-issues.yml. It's apart from the others, as
+# DOWNSTREAM_TOKEN can write to other repositories.
+[tool.repoutils.environments.downstream]
 deployment-branches = "selected"
 allowed-branches = ["master"]
 allowed-tags = []
