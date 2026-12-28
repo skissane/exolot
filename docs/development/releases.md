@@ -18,6 +18,28 @@ So check that PR's `integration` job (which isn't required) before merging it, a
 It isn't part of `just check`, as a new release would then fail unrelated PRs.
 `GH_ACTIONS_TOKEN` and `RELEASE_DEPLOY_KEY` live in the `release` environment, which only `master` can deploy to, so a workflow run from any other branch can't read them.
 
+## Downstream projects
+
+skissane/netrecon and skissane/taxtracker use exolot, and pin it twice: in `uv.lock` and in the `uses:` of its `analyze` action in their CI.
+The `DOWNSTREAM_REPOS` Actions variable names them, as space-separated `owner/name`.
+The Bump downstream workflow (`bump-downstream.yml`) moves both pins together, as `check-pins` there needs the action's ref to be the commit that `uv.lock`'s exolot was built from.
+It runs when Publish succeeds on a `v*` tag, and opens one PR in each downstream.
+The PR moves the pin, re-locks, moves the `uses:` to the new tag and regenerates `actions.lock`.
+It leaves each PR open for review once its checks pass, re-running failed jobs once (PyPI can be slow to list a release).
+A Publish run started by hand on `master` publishes a dev version to TestPyPI.
+Bump downstream then makes a test run, opening draft TEST PRs that it closes once their checks pass.
+A run of Publish on another branch, such as one started by `/testpypi`, makes no test run.
+Run Bump downstream by hand from `master` with a version, and for a dev version the commit it was built from, to bump again.
+A release's bump PR closes the downstream's open `upgrade:exolot` issues when it merges.
+A TEST PR closes none, as it never merges.
+Before a release that needs changes downstream, run the Upgrade issues workflow (`upgrade-issues.yml`) by hand from `master`.
+It creates that label and an issue in each downstream where they are missing.
+Then describe the changes each downstream needs in its issue.
+With its `list` input, it only lists the open upgrade issues, in its step summary and the `step-summaries-upgrade-issues` artifact.
+Both workflows use repoutils' `downstream-*` actions, which run repoutils from their own commit, and follow repoutils' [Bumping downstream projects](https://github.com/sjktools/repoutils/blob/main/docs/downstream.md) guide.
+They write with `DOWNSTREAM_TOKEN`, which lives in the `downstream` environment that only `master` can deploy to.
+It's one fine-grained token with Contents, Pull requests, Issues, Actions and Workflows `write` on both downstreams.
+
 ## Secrets
 
 The Inspect Secrets workflow (`inspect-secrets.yml`, run by hand from `master`) runs `repoutils secrets inspect` on each secret `[tool.repoutils.secrets]` lists.

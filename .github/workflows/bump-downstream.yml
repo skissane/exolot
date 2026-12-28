@@ -1,0 +1,231 @@
+name: Bump downstream
+
+# After a release reaches PyPI, opens a PR in each downstream repository that
+# the DOWNSTREAM_REPOS variable names (space-separated owner/name), bumping its
+# pins of this repository's package to the release with
+# `repoutils downstream bump --pr`. It
+# does nothing for a downstream that already pins the release, or that already
+# has that release's PR open. Before it changes anything, it checks that PyPI's
+# provenance names this repository as the release's trusted publisher.
+#
+# It runs when Publish succeeds on a v* tag. A `release: published` trigger
+# would never fire, as ci.yml's release job creates the release with its
+# GITHUB_TOKEN. Run it by hand from master, with a version, to bump again.
+#
+# It also makes a test run when a Publish run that someone started by hand on
+# master succeeds, which publishes a dev build of master to TestPyPI. The test run
+# bumps each downstream to that dev version, taking it from TestPyPI, and
+# moves its uses of this repository's actions to the commit the build came
+# from, as a dev version has no tag. Its pull requests are drafts titled
+# TEST PR. Its finish job then waits for each one's checks, closes it without
+# merging it if they all pass, and deletes its branch, but leaves it open and
+# fails if any fails, so the run succeeds only if it closed them all. It
+# makes no test run for a Publish run on another branch: the test pull
+# request comes from a branch of the downstream's own repository, so the
+# downstream's CI would run that branch's unreviewed code with the
+# downstream's secrets. Run it by hand with a dev version, and the commit its
+# build came from, to make a test run again.
+#
+# It's a copy of repoutils' own bump-downstream.yml, changed as "Adopting the
+# workflow" in repoutils' docs/downstream.md says: the actions are repoutils'
+# at a release tag, which run repoutils from their own commit, so each job
+# checks out only pyproject.toml. The downstreams are skissane/netrecon and
+# skissane/taxtracker, which pin exolot in uv.lock and pin its analyze action
+# in ci.yml.
+#
+# Four jobs, one composite action each, so the code that re-locks never runs
+# alongside a token that can push:
+#
+# - plan checks DOWNSTREAM_REPOS and gives the matrix, and works out the
+#   version from the event.
+# - bump checks out each downstream's default branch, moves its pins and
+#   re-locks it with its own uv, which runs its build backends. It moves the
+#   downstream's uses of this repository's actions to the release's tag, and
+#   regenerates its actions.lock with gh actions-lock. It has only a
+#   read-only GITHUB_TOKEN, and hands uv.lock and actions.lock on as an
+#   artifact.
+# - push makes the PR with DOWNSTREAM_TOKEN, which lives in the downstream
+#   environment that only master can deploy to. It runs repoutils from the
+#   action's own commit, with the runner's python3, installing only gh-actions-lock, and takes
+#   uv.lock and actions.lock from bump as data, checking actions.lock with
+#   gh actions-lock --verify.
+#
+# - finish waits for the checks on each pull request, and re-runs failed
+#   jobs once with DOWNSTREAM_TOKEN, in the downstream environment, as a
+#   downstream's CI can start before PyPI's index lists the release. In a
+#   test run, it closes each test pull request whose checks pass, but it
+#   leaves a release's pull request open. Like push, it runs repoutils from
+#   the action's own commit, with the runner's python3.
+#
+# DOWNSTREAM_TOKEN needs Contents and Pull requests write on each downstream,
+# Actions write to re-run failed jobs, Issues write for upgrade-issues.yml,
+# which shares it, and, on private downstreams, Commit statuses and Checks
+# read to read the checks, and Workflows write on each where the
+# PR changes a file in .github/workflows, such as a workflow or actions.lock
+# that uses this repository's actions.
+# It's a token rather than the GITHUB_TOKEN, which can't write to another
+# repository.
+on:
+  # The plan job runs only for a successful Publish run of a v* tag or of master,
+  # which only someone with write access can start, and no job uses that run's
+  # artifacts.
+  # jactionlint ignore=dangerous-triggers
+  workflow_run:
+    workflows: [Publish]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "The release to bump to, such as 0.4.0, or a dev version on TestPyPI for a test run"
+        required: true
+      commit:
+        description: "For a dev version, the full hash of the commit on master that its build came from"
+        required: false
+
+# One run at a time. queue: max keeps every waiting run, as GitHub otherwise
+# keeps only the newest: any later Publish run, even one whose jobs all skip
+# (such as a /testpypi run of a PR branch), would replace a waiting release's
+# run, and that release would never be bumped.
+concurrency:
+  group: bump-downstream
+  cancel-in-progress: false
+  queue: max
+
+permissions: {}
+
+env:
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  plan:
+    if: >-
+      github.ref == 'refs/heads/master' && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && (
+      (github.event.workflow_run.event == 'push' && startsWith(github.event.workflow_run.head_branch, 'v')) ||
+      (github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.head_branch == 'master'))))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    outputs:
+      repositories: ${{ steps.plan.outputs.repositories }}
+      version: ${{ steps.plan.outputs.version }}
+      commit: ${{ steps.plan.outputs.commit }}
+
+    steps:
+      - name: Checkout pyproject.toml
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          # All of master's history, so a test run can check the commit is on master.
+          fetch-depth: 0
+          sparse-checkout: |
+            /pyproject.toml
+          sparse-checkout-cone-mode: false
+
+      # A release's Publish run's head branch is the tag it ran on,
+      # v<version>. A Publish run started by hand published a dev version of
+      # the next patch release of the commit it ran on, numbered by its run
+      # ID, with `repoutils bump-version patch --dev <run ID>`, which the
+      # action works out with the same code.
+      - name: Plan
+        id: plan
+        uses: sjktools/repoutils/.github/actions/downstream-plan@v0.7.0
+        with:
+          repositories: ${{ vars.DOWNSTREAM_REPOS }}
+
+  bump:
+    needs: plan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        repository: ${{ fromJSON(needs.plan.outputs.repositories) }}
+
+    steps:
+      - name: Checkout pyproject.toml
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          # All the history and tags, so bump can tell whether the release contains a pin's commit.
+          fetch-depth: 0
+          sparse-checkout: |
+            /pyproject.toml
+          sparse-checkout-cone-mode: false
+
+      - name: Bump ${{ matrix.repository }}
+        uses: sjktools/repoutils/.github/actions/downstream-bump@v0.7.0
+        with:
+          repository: ${{ matrix.repository }}
+          version: ${{ needs.plan.outputs.version }}
+          commit: ${{ needs.plan.outputs.commit }}
+
+  # Each downstream's push runs whether or not another's bump failed.
+  push:
+    needs: [plan, bump]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    environment: downstream
+    # DOWNSTREAM_TOKEN does the writing.
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        repository: ${{ fromJSON(needs.plan.outputs.repositories) }}
+
+    steps:
+      - name: Checkout pyproject.toml
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          # All the history and tags, so bump can tell whether the release contains a pin's commit.
+          fetch-depth: 0
+          sparse-checkout: |
+            /pyproject.toml
+          sparse-checkout-cone-mode: false
+
+      - name: Open the pull request in ${{ matrix.repository }}
+        uses: sjktools/repoutils/.github/actions/downstream-push@v0.7.0
+        with:
+          repository: ${{ matrix.repository }}
+          version: ${{ needs.plan.outputs.version }}
+          commit: ${{ needs.plan.outputs.commit }}
+          token: ${{ secrets.DOWNSTREAM_TOKEN }}
+
+  # Each downstream's finish runs whether or not another's push failed. In a
+  # test run, it fails if its own did, as it then finds no pull request.
+  finish:
+    needs: [plan, push]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    environment: downstream
+    # DOWNSTREAM_TOKEN does the writing.
+    permissions:
+      contents: read
+    # The action waits up to an hour for the checks.
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      matrix:
+        repository: ${{ fromJSON(needs.plan.outputs.repositories) }}
+
+    steps:
+      - name: Checkout pyproject.toml
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /pyproject.toml
+          sparse-checkout-cone-mode: false
+
+      - name: Finish the pull request in ${{ matrix.repository }}
+        uses: sjktools/repoutils/.github/actions/downstream-finish@v0.7.0
+        with:
+          repository: ${{ matrix.repository }}
+          version: ${{ needs.plan.outputs.version }}
+          token: ${{ secrets.DOWNSTREAM_TOKEN }}
