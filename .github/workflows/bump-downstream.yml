@@ -82,8 +82,14 @@ on:
         description: "For a dev version, the full hash of the commit on master that its build came from"
         required: false
 
+# One run at a time. queue: max keeps every waiting run, as GitHub otherwise
+# keeps only the newest: any later Publish run, even one whose jobs all skip
+# (such as a /testpypi run of a PR branch), would replace a waiting release's
+# run, and that release would never be bumped.
 concurrency:
   group: bump-downstream
+  cancel-in-progress: false
+  queue: max
 
 permissions: {}
 
