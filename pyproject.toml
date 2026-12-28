@@ -47,14 +47,14 @@ dev = [
     "diff-cover>=12.0.0",
     "jactionlint>=2.7.2",
     "jsonschema>=4.26.0",
-    "mypy>=2.4.1",
+    "mypy>=2.5.0",
     "pylint>=4.2.1",
     "pyright>=1.1.414",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "pytest-xdist>=3.9.0",
-    "ruff>=0.17.7",
-    "types-jsonschema>=4.26.0.20261006",
+    "ruff>=0.17.8",
+    "types-jsonschema>=4.26.0.20261220",
 ]
 
 # The policy at the top of the self-analysis PR comment (see AGENTS.md).
