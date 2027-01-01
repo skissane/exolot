@@ -48,7 +48,7 @@ jobs:
 
     steps:
       - name: Make sure each downstream has an upgrade issue
-        uses: sjktools/repoutils/.github/actions/downstream-upgrade-issues@v0.7.0
+        uses: sjktools/repoutils/.github/actions/downstream-upgrade-issues@v0.7.1
         with:
           repositories: ${{ vars.DOWNSTREAM_REPOS }}
           token: ${{ secrets.DOWNSTREAM_TOKEN }}

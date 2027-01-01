@@ -130,7 +130,7 @@ jobs:
       # action works out with the same code.
       - name: Plan
         id: plan
-        uses: sjktools/repoutils/.github/actions/downstream-plan@v0.7.0
+        uses: sjktools/repoutils/.github/actions/downstream-plan@v0.7.1
         with:
           repositories: ${{ vars.DOWNSTREAM_REPOS }}
 
@@ -157,7 +157,7 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Bump ${{ matrix.repository }}
-        uses: sjktools/repoutils/.github/actions/downstream-bump@v0.7.0
+        uses: sjktools/repoutils/.github/actions/downstream-bump@v0.7.1
         with:
           repository: ${{ matrix.repository }}
           version: ${{ needs.plan.outputs.version }}
@@ -190,7 +190,7 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Open the pull request in ${{ matrix.repository }}
-        uses: sjktools/repoutils/.github/actions/downstream-push@v0.7.0
+        uses: sjktools/repoutils/.github/actions/downstream-push@v0.7.1
         with:
           repository: ${{ matrix.repository }}
           version: ${{ needs.plan.outputs.version }}
@@ -224,7 +224,7 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Finish the pull request in ${{ matrix.repository }}
-        uses: sjktools/repoutils/.github/actions/downstream-finish@v0.7.0
+        uses: sjktools/repoutils/.github/actions/downstream-finish@v0.7.1
         with:
           repository: ${{ matrix.repository }}
           version: ${{ needs.plan.outputs.version }}
